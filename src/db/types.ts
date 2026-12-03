@@ -192,6 +192,29 @@ export interface PlanPayment {
   createdAt: number
 }
 
+/* -------------------------------- savings -------------------------------- */
+
+/**
+ * One movement of the savings pot.
+ *
+ *   'in'     — moved out of your account into savings: your balance drops
+ *   'out'    — taken back out into your account: your balance rises
+ *   'adjust' — the pot changed on its own (interest) or you corrected it by
+ *              hand. Savings only; your balance is deliberately untouched,
+ *              because no money moved between the two.
+ */
+export type SavingsKind = 'in' | 'out' | 'adjust'
+
+export interface SavingsEntry {
+  id: string
+  kind: SavingsKind
+  /** cents; for 'adjust' this is the signed difference, so it can be negative */
+  amount: number
+  date: DateStr
+  note: string
+  createdAt: number
+}
+
 export type IncomeSource = string // "Salary" | "Parents" | "Gift" | custom
 
 export interface Income {

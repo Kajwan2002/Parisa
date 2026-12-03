@@ -17,6 +17,7 @@ import { CardPage } from '@/features/plans/CardPage'
 import { PlanDetailPage } from '@/features/plans/PlanDetailPage'
 import { PlansPage } from '@/features/plans/PlansPage'
 import { RecurringPage } from '@/features/recurring/RecurringPage'
+import { SavingsPage } from '@/features/savings/SavingsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { TabPage } from '@/features/tab/TabPage'
 import { SyncRunner } from '@/sync/SyncRunner'
@@ -72,6 +73,7 @@ function Shell() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/categories" element={<CategoriesPage />} />
         <Route path="/recurring" element={<RecurringPage />} />
+        <Route path="/savings" element={<SavingsPage />} />
         <Route path="/plans" element={<PlansPage />} />
         <Route path="/plans/card/:cardName" element={<CardPage />} />
         <Route path="/plans/:planId" element={<PlanDetailPage />} />

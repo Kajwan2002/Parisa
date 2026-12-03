@@ -13,6 +13,7 @@ import {
   useMonthExpenses,
   usePlannedTab,
   usePlansSummary,
+  useSavingsTotal,
   useSettings,
   useTabActive,
   useTabSummary,
@@ -34,6 +35,7 @@ export function DashboardPage() {
   const tabActive = useTabActive()
   const plans = usePlansSummary()
   const plannedTab = usePlannedTab()
+  const saved = useSavingsTotal()
   const t = useActiveTheme()
   const currency = settings?.currency ?? 'EUR'
 
@@ -198,6 +200,25 @@ export function DashboardPage() {
         </button>
       )}
 
+      {/* savings strip */}
+      {!!saved && (
+        <button
+          type="button"
+          onClick={() => navigate('/savings')}
+          className="flex items-center justify-between rounded-3xl bg-surface px-5 py-4 text-left shadow-card active:opacity-80"
+        >
+          <div>
+            <p className="text-xs font-bold text-ink-soft">put aside</p>
+            <p className="text-lg font-extrabold text-ink tabular-nums">
+              {formatMoney(saved, currency, { compact: true })}
+            </p>
+          </div>
+          <span className="rounded-full bg-mint/30 px-3 py-1.5 text-xs font-bold text-ink">
+            Savings →
+          </span>
+        </button>
+      )}
+
       {/* income strip */}
       <button
         type="button"
@@ -216,7 +237,9 @@ export function DashboardPage() {
       </button>
 
       {/* categories */}
-      {(summary.byCategory.length > 0 || summary.settlementNet !== 0) && (
+      {(summary.byCategory.length > 0 ||
+        summary.settlementNet !== 0 ||
+        summary.savedNet !== 0) && (
         <section>
           <div className="mb-1 flex items-center justify-between">
             <SectionTitle>Where it’s going</SectionTitle>
@@ -234,6 +257,29 @@ export function DashboardPage() {
               currency={currency}
               onSelect={(id) => navigate(categoryMonthPath(id, monthKey))}
             />
+            {summary.savedNet !== 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/savings')}
+                className="flex w-full items-center gap-3 py-2.5 text-left active:opacity-70"
+                style={{ borderTop: '1px solid var(--color-surface-2)' }}
+              >
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-mint/30 text-lg">
+                  🏦
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-ink">Savings</p>
+                  <p className="text-xs font-semibold text-ink-faint">
+                    {summary.savedNet > 0 ? 'put aside' : 'taken back out'}
+                  </p>
+                </div>
+                <span className="shrink-0 font-extrabold text-ink tabular-nums">
+                  {summary.savedNet > 0 ? '' : '−'}
+                  {formatMoney(Math.abs(summary.savedNet), currency, { compact: true })}
+                </span>
+              </button>
+            )}
+
             {summary.settlementNet !== 0 && (
               <button
                 type="button"

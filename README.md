@@ -116,6 +116,21 @@ questions and both are true:
 The cash figures come from `useDashboard`, the same computation the dashboard
 ring uses, so the two can't disagree; `useMonthCash` builds the matching list.
 
+## Savings
+
+A pot you move money into and out of. Putting money aside comes off your
+balance, because it has left the current account; taking it back puts it on
+again.
+
+Correcting the amount is the exception, and the reason the pot is entries rather
+than a number: **it changes savings and nothing else**. €100 that has grown to
+€105 means €5 appeared in savings, not €5 that left your current account, so
+only the €5 difference is recorded and the balance stays put. The same applies
+to fixing a figure you mistyped.
+
+- `savings` — `in` and `out` move money and the balance; `adjust` carries a
+  signed difference and never touches it.
+
 ## The running balance
 
 Months are not islands. Whatever is left at the end of one — or overdrawn —

@@ -128,6 +128,7 @@ export function SettingsPage() {
           <Row label="Recurring payments" emoji="🔁" onClick={() => navigate('/recurring')} />
           <Row label="Shared tab" emoji="🤝" onClick={() => navigate('/tab')} />
           <Row label="Income" emoji="💶" onClick={() => navigate('/income')} />
+          <Row label="Savings" emoji="🏦" onClick={() => navigate('/savings')} />
         </Card>
       </section>
 

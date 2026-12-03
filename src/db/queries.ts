@@ -13,11 +13,13 @@ import {
 } from '@/lib/dates'
 import { onSyncActivity, statusOf, type SyncStatus } from '@/sync/engine'
 import { buildPlanView, planSplitPct, splitShareOf, type PlanView } from './plans'
+import { savingsMovedIn, savingsTotal } from './savings'
 import { THEME } from '@/theme/themes'
 import { db } from './db'
 import { getSettings } from './repo'
 import type {
   Category,
+  SavingsEntry,
   Expense,
   Income,
   Recurring,
@@ -250,6 +252,19 @@ export function useMonthCash(monthKey: MonthKey): CashRow[] | undefined {
 
     return rows.sort((a, b) => b.date.localeCompare(a.date) || a.label.localeCompare(b.label))
   }, [monthKey])
+}
+
+/* -------------------------------- savings -------------------------------- */
+
+export function useSavings(): SavingsEntry[] | undefined {
+  return useLiveQuery(async () => {
+    const all = await db.savings.toArray()
+    return all.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
+  }, [])
+}
+
+export function useSavingsTotal(): number | undefined {
+  return useLiveQuery(async () => savingsTotal(await db.savings.toArray()), [])
 }
 
 /* ----------------------------- installments ----------------------------- */
@@ -487,6 +502,8 @@ export function useMonthSummary(monthKey: MonthKey): MonthSummary | undefined {
 export interface DashboardSummary extends MonthSummary {
   /** net tab money moved this month: + = you paid out, − = partner paid you */
   settlementNet: number
+  /** net moved into savings this month: + = put aside, − = taken back out */
+  savedNet: number
   /** balance carried in from every earlier month (+ left over, − overdrawn) */
   carryIn: number
   /** carryIn + this month's income — the money actually available this month */
@@ -542,7 +559,7 @@ export function incomeBetween(all: Income[], fromKey: MonthKey, toKey: MonthKey)
  * view above.
  */
 async function computeDashboard(monthKey: MonthKey): Promise<DashboardSummary> {
-  const [allExpenses, allTab, allSettled, categories, incomeRows, settings] =
+  const [allExpenses, allTab, allSettled, categories, incomeRows, settings, savingsRows] =
     await Promise.all([
       db.expenses.toArray(),
       db.tabEntries.toArray(),
@@ -550,6 +567,7 @@ async function computeDashboard(monthKey: MonthKey): Promise<DashboardSummary> {
       db.categories.toArray(),
       db.income.toArray(),
       getSettings(),
+      db.savings.toArray(),
     ])
   const catById = new Map(categories.map((c) => [c.id, c]))
 
@@ -567,7 +585,11 @@ async function computeDashboard(monthKey: MonthKey): Promise<DashboardSummary> {
 
   const settledOut = sum(settlements.filter((s) => s.by === 'you').map((s) => s.amount))
   const settledIn = sum(settlements.filter((s) => s.by === 'partner').map((s) => s.amount))
-  const cashSpent = cashOut(expenses, tabEntries, settlements)
+  // money put aside has left the current account just as surely as money spent,
+  // so it belongs in the cash view; interest and hand corrections do not, and
+  // savingsMovedIn leaves them out
+  const savedThisMonth = savingsMovedIn(savingsRows, monthKey)
+  const cashSpent = cashOut(expenses, tabEntries, settlements) + savedThisMonth
 
   const catCash = new Map<string | null, number>()
   const add = (k: string | null, v: number) => catCash.set(k, (catCash.get(k) ?? 0) + v)
@@ -619,6 +641,10 @@ async function computeDashboard(monthKey: MonthKey): Promise<DashboardSummary> {
         upTo(allExpenses, (e) => e.spentOn, anchor, prev),
         upTo(allTab, (t) => t.date, anchor, prev),
         upTo(allSettled, (s) => s.date, anchor, prev),
+      ) -
+      upTo(savingsRows, (r) => r.date, anchor, prev).reduce(
+        (n, r) => (r.kind === 'in' ? n + r.amount : r.kind === 'out' ? n - r.amount : n),
+        0,
       )
   }
 
@@ -646,6 +672,7 @@ async function computeDashboard(monthKey: MonthKey): Promise<DashboardSummary> {
     expenseCount: expenses.length,
     perDay: Math.max(0, cashSpent) / Math.max(1, elapsedDaysInMonth(monthKey)),
     settlementNet: settledOut - settledIn,
+    savedNet: savedThisMonth,
   }
 }
 

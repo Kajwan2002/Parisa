@@ -8,13 +8,14 @@ import type {
   Plan,
   PlanPayment,
   Recurring,
+  SavingsEntry,
   Settings,
   TabEntry,
   TabSettlement,
   TabTombstone,
 } from './types'
 
-const BACKUP_VERSION = 5
+const BACKUP_VERSION = 6
 
 export interface BackupFile {
   app: 'parisa'
@@ -26,6 +27,7 @@ export interface BackupFile {
     income: Income[]
     recurring?: Recurring[]
     plans?: Plan[]
+    savings?: SavingsEntry[]
     planPayments?: PlanPayment[]
     tabEntries?: TabEntry[]
     tabSettlements?: TabSettlement[]
@@ -44,6 +46,7 @@ export async function buildBackup(): Promise<BackupFile> {
     income,
     recurring,
     plans,
+    savings,
     planPayments,
     tabEntries,
     tabSettlements,
@@ -55,6 +58,7 @@ export async function buildBackup(): Promise<BackupFile> {
     db.income.toArray(),
     db.recurring.toArray(),
     db.plans.toArray(),
+    db.savings.toArray(),
     db.planPayments.toArray(),
     db.tabEntries.toArray(),
     db.tabSettlements.toArray(),
@@ -71,6 +75,7 @@ export async function buildBackup(): Promise<BackupFile> {
       income,
       recurring,
       plans,
+      savings,
       planPayments,
       tabEntries,
       tabSettlements,
@@ -146,6 +151,7 @@ export async function importBackup(text: string): Promise<ImportResult> {
     income,
     recurring,
     plans,
+    savings,
     planPayments,
     tabEntries,
     tabSettlements,
@@ -161,6 +167,7 @@ export async function importBackup(text: string): Promise<ImportResult> {
       db.income,
       db.recurring,
       db.plans,
+      db.savings,
       db.planPayments,
       db.tabEntries,
       db.tabSettlements,
@@ -174,6 +181,7 @@ export async function importBackup(text: string): Promise<ImportResult> {
         db.income.clear(),
         db.recurring.clear(),
         db.plans.clear(),
+        db.savings.clear(),
         db.planPayments.clear(),
         db.tabEntries.clear(),
         db.tabSettlements.clear(),
@@ -185,6 +193,7 @@ export async function importBackup(text: string): Promise<ImportResult> {
       if (income?.length) await db.income.bulkAdd(income)
       if (recurring?.length) await db.recurring.bulkAdd(recurring)
       if (plans?.length) await db.plans.bulkAdd(plans)
+      if (savings?.length) await db.savings.bulkAdd(savings)
       if (planPayments?.length) await db.planPayments.bulkAdd(planPayments)
       if (tabEntries?.length) await db.tabEntries.bulkAdd(tabEntries)
       if (tabSettlements?.length) await db.tabSettlements.bulkAdd(tabSettlements)
@@ -210,6 +219,7 @@ export async function wipeAll(): Promise<void> {
       db.income,
       db.recurring,
       db.plans,
+      db.savings,
       db.planPayments,
       db.tabEntries,
       db.tabSettlements,
@@ -224,6 +234,7 @@ export async function wipeAll(): Promise<void> {
         db.income.clear(),
         db.recurring.clear(),
         db.plans.clear(),
+        db.savings.clear(),
         db.planPayments.clear(),
         db.tabEntries.clear(),
         db.tabSettlements.clear(),

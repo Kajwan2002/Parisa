@@ -6,6 +6,7 @@ import type {
   Plan,
   PlanPayment,
   Recurring,
+  SavingsEntry,
   Settings,
   SyncState,
   TabEntry,
@@ -22,6 +23,7 @@ export const db = new Dexie(import.meta.env.VITE_DB_NAME || 'parisa') as Dexie &
   income: EntityTable<Income, 'id'>
   recurring: EntityTable<Recurring, 'id'>
   plans: EntityTable<Plan, 'id'>
+  savings: EntityTable<SavingsEntry, 'id'>
   planPayments: EntityTable<PlanPayment, 'id'>
   tabEntries: EntityTable<TabEntry, 'id'>
   tabSettlements: EntityTable<TabSettlement, 'id'>
@@ -72,6 +74,12 @@ db.version(4)
 db.version(5).stores({
   plans: 'id, startDate',
   planPayments: 'id, planId, paidOn',
+})
+
+// v6 — the savings pot. Additive: one new store, nothing existing is touched
+// or re-indexed, so the upgrade cannot disturb data already on the phone.
+db.version(6).stores({
+  savings: 'id, date',
 })
 
 /** Ask the browser to keep our data (helps on iOS home-screen installs). */
