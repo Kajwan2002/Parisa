@@ -54,6 +54,11 @@ export function DashboardPage() {
   // the ring still measures this month; the badge under it is the running total
   const target = overallBudget ?? (available > 0 ? available : null)
   const over = balance != null && balance < 0
+  // how much of the money you have is set aside, so the little ring means
+  // something rather than being decoration
+  const savedPot = saved ?? 0
+  const spendable = Math.max(0, balance ?? 0)
+  const savedShare = savedPot + spendable > 0 ? savedPot / (savedPot + spendable) : 0
   const slices = summary.byCategory
     .filter((c) => c.spent > 0)
     .map((c) => ({
@@ -124,6 +129,31 @@ export function DashboardPage() {
             className="rounded-full bg-blush px-4 py-1.5 text-sm font-bold text-rose-deep"
           >
             Set a monthly budget →
+          </button>
+        )}
+
+        {!!saved && (
+          <button
+            type="button"
+            onClick={() => navigate('/savings')}
+            aria-label="Savings"
+            className="mt-0.5 flex items-center gap-2 rounded-full bg-blush/50 py-1 pr-4 pl-1 active:opacity-75"
+          >
+            <Ring
+              value={savedShare}
+              size={34}
+              stroke={4}
+              color="var(--color-good)"
+              trackColor="var(--color-mint)"
+            >
+              <span className="text-[0.6rem]" aria-hidden>
+                🏦
+              </span>
+            </Ring>
+            <span className="text-sm font-bold text-ink tabular-nums">
+              {formatMoney(saved, currency, { compact: true })}{' '}
+              <span className="font-semibold text-ink-soft">put aside</span>
+            </span>
           </button>
         )}
       </Card>
@@ -197,25 +227,6 @@ export function DashboardPage() {
             )}
           </div>
           <span className="text-ink-faint">›</span>
-        </button>
-      )}
-
-      {/* savings strip */}
-      {!!saved && (
-        <button
-          type="button"
-          onClick={() => navigate('/savings')}
-          className="flex items-center justify-between rounded-3xl bg-surface px-5 py-4 text-left shadow-card active:opacity-80"
-        >
-          <div>
-            <p className="text-xs font-bold text-ink-soft">put aside</p>
-            <p className="text-lg font-extrabold text-ink tabular-nums">
-              {formatMoney(saved, currency, { compact: true })}
-            </p>
-          </div>
-          <span className="rounded-full bg-mint/30 px-3 py-1.5 text-xs font-bold text-ink">
-            Savings →
-          </span>
         </button>
       )}
 
