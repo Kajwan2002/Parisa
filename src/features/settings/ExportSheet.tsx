@@ -12,6 +12,7 @@ import {
   monthsInRange,
   type ExportFormat,
   type ExportPart,
+  type ExportScope,
 } from '@/db/exportReport'
 import { cheer } from '@/theme/apply'
 
@@ -51,6 +52,7 @@ export function ExportSheet({ open, onClose }: { open: boolean; onClose: () => v
   const [from, setFrom] = useState(shiftMonth(now, -2))
   const [to, setTo] = useState(now)
   const [format, setFormat] = useState<ExportFormat>(DEFAULT_EXPORT.format)
+  const [scope, setScope] = useState<ExportScope>(DEFAULT_EXPORT.scope)
   const [parts, setParts] = useState(() => ({ ...DEFAULT_EXPORT }))
   const [busy, setBusy] = useState(false)
 
@@ -66,7 +68,7 @@ export function ExportSheet({ open, onClose }: { open: boolean; onClose: () => v
   async function run() {
     setBusy(true)
     try {
-      const report = await buildReport({ ...parts, fromMonth, toMonth, format })
+      const report = await buildReport({ ...parts, fromMonth, toMonth, format, scope })
       const how = await shareOrDownload(
         report.filename,
         report.mime,
@@ -164,6 +166,23 @@ export function ExportSheet({ open, onClose }: { open: boolean; onClose: () => v
               </label>
             ))}
           </div>
+        </div>
+
+        <div>
+          <p className="mb-2 px-1 text-xs font-bold text-ink-soft">Which spending</p>
+          <Segmented
+            options={[
+              { value: 'all', label: 'Everything' },
+              { value: 'mine', label: 'Only my own' },
+            ]}
+            value={scope}
+            onChange={(v) => setScope(v as ExportScope)}
+          />
+          <p className="mt-2 px-1 text-xs font-semibold text-ink-faint">
+            {scope === 'all'
+              ? 'Split expenses included, at your share of them.'
+              : 'Leaves out anything split, so only what you paid for on your own is counted.'}
+          </p>
         </div>
 
         <div>

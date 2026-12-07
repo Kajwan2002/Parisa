@@ -8,6 +8,12 @@ import type { Expense } from './types'
 
 export type ExportFormat = 'csv' | 'text'
 
+/**
+ * Which spending to count. A shared expense is stored as your share of it, so
+ * 'mine' drops those rows entirely and leaves what you paid for on your own.
+ */
+export type ExportScope = 'all' | 'mine'
+
 /** The sections that can be switched on or off. */
 export type ExportPart =
   | 'summary'
@@ -22,6 +28,7 @@ export interface ExportOptions {
   fromMonth: MonthKey
   toMonth: MonthKey
   format: ExportFormat
+  scope: ExportScope
   summary: boolean
   categories: boolean
   transactions: boolean
@@ -33,8 +40,9 @@ export interface ExportOptions {
 
 export type ExportParts = Record<ExportPart, boolean>
 
-export const DEFAULT_EXPORT: ExportParts & { format: ExportFormat } = {
+export const DEFAULT_EXPORT: ExportParts & { format: ExportFormat; scope: ExportScope } = {
   format: 'csv',
+  scope: 'all',
   summary: true,
   categories: true,
   transactions: true,
@@ -106,8 +114,10 @@ export async function buildReport(options: ExportOptions): Promise<BuiltReport> 
     id ? (catById.get(id)?.name ?? 'Deleted category') : 'Uncategorised'
   const partner = settings.partnerName.trim() || 'Partner'
 
+  const onlyMine = options.scope === 'mine'
   const periodExpenses = expenses
     .filter((e) => inRange(e.spentOn, fromMonth, toMonth))
+    .filter((e) => !onlyMine || !e.tabEntryId)
     .sort((a, b) => a.spentOn.localeCompare(b.spentOn) || a.createdAt - b.createdAt)
 
   const spent = periodExpenses.reduce((n, e) => n + e.amount, 0)
@@ -127,6 +137,10 @@ export async function buildReport(options: ExportOptions): Promise<BuiltReport> 
       ['Average spending a month', amount(Math.round(spent / Math.max(1, months.length)))],
       ['Expenses recorded', String(periodExpenses.length)],
     ]
+    rows.splice(2, 0, [
+      'Spending counted',
+      onlyMine ? 'only what you paid for on your own' : 'everything, split expenses included',
+    ])
     if (incomeRows.some((i) => i.recurringMonthly)) {
       rows.push(['Note', 'Income marked monthly is counted once for every month in range'])
     }

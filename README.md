@@ -126,7 +126,8 @@ Two different things, kept apart:
   pick. Presets for this month, last month, the last three and this year, or
   two month pickers for anything else; tick which of summary, categories,
   transactions, income, shared tab, installments and savings to include; and
-  choose a `.csv` that opens in a spreadsheet or a laid-out `.txt`.
+  choose a `.csv` that opens in a spreadsheet or a laid-out `.txt`. Spending can be
+  everything or only what you paid for on your own, dropping the split rows.
 
 Income marked monthly is counted once for every month in the range, which the
 summary says so the total is never a surprise. CSV fields are quoted and
