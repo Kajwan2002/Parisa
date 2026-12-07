@@ -13,6 +13,7 @@ import { updateSettings } from '@/db/repo'
 import { useSettings } from '@/db/queries'
 import { APP_NAME, accentFor, applyAccent, cheer } from '@/theme/apply'
 import { BalanceCard } from './BalanceCard'
+import { ExportSheet } from './ExportSheet'
 import { THEME } from '@/theme/themes'
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN']
@@ -25,6 +26,7 @@ export function SettingsPage() {
 
   const [confirmImport, setConfirmImport] = useState<string | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const lastBackup = settings?.lastBackupAt
@@ -114,6 +116,20 @@ export function SettingsPage() {
             hidden
             onChange={onFilePicked}
           />
+        </Card>
+      </section>
+
+      {/* export */}
+      <section>
+        <SectionTitle>Export</SectionTitle>
+        <Card className="mt-1 flex flex-col gap-3">
+          <p className="text-sm text-ink-soft">
+            A readable copy of whichever months you choose — a summary, your categories, every
+            transaction, or just the parts you want.
+          </p>
+          <Button variant="soft" full onClick={() => setExporting(true)}>
+            Export a report
+          </Button>
         </Card>
       </section>
 
@@ -218,6 +234,8 @@ export function SettingsPage() {
       <p className="py-2 text-center text-xs font-semibold text-ink-faint">
         {THEME.footer(APP_NAME)}
       </p>
+
+      <ExportSheet open={exporting} onClose={() => setExporting(false)} />
 
       <ConfirmDialog
         open={confirmImport !== null}

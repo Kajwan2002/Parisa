@@ -116,6 +116,22 @@ questions and both are true:
 The cash figures come from `useDashboard`, the same computation the dashboard
 ring uses, so the two can't disagree; `useMonthCash` builds the matching list.
 
+## Exporting
+
+Two different things, kept apart:
+
+- **Backup** is the JSON dump of every table, for restoring onto another phone.
+  Not meant to be read.
+- **Export** (Settings → Export) is a readable copy of whichever months you
+  pick. Presets for this month, last month, the last three and this year, or
+  two month pickers for anything else; tick which of summary, categories,
+  transactions, income, shared tab, installments and savings to include; and
+  choose a `.csv` that opens in a spreadsheet or a laid-out `.txt`.
+
+Income marked monthly is counted once for every month in the range, which the
+summary says so the total is never a surprise. CSV fields are quoted and
+escaped, so a note with a comma in it does not break the columns.
+
 ## Savings
 
 A pot you move money into and out of. Putting money aside comes off your
