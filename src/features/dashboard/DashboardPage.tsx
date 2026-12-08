@@ -9,6 +9,7 @@ import { currentMonthKey, monthLabel, monthLabelNoYear, shiftMonth, shortDate, t
 import { formatMoney } from '@/lib/money'
 import {
   useActiveTheme,
+  useCashSummary,
   useDashboard,
   useMonthExpenses,
   usePlannedTab,
@@ -36,6 +37,7 @@ export function DashboardPage() {
   const plans = usePlansSummary()
   const plannedTab = usePlannedTab()
   const saved = useSavingsTotal()
+  const cash = useCashSummary()
   const t = useActiveTheme()
   const currency = settings?.currency ?? 'EUR'
 
@@ -59,6 +61,11 @@ export function DashboardPage() {
   const savedPot = saved ?? 0
   const spendable = Math.max(0, balance ?? 0)
   const savedShare = savedPot + spendable > 0 ? savedPot / (savedPot + spendable) : 0
+  // the balance already counts the cash — taking money out of the machine never
+  // made you poorer — so the little ring reads as how much of what you have is
+  // sitting in your pocket rather than the account
+  const inCash = cash?.total ?? 0
+  const cashShare = spendable > 0 ? Math.min(1, inCash / spendable) : inCash > 0 ? 1 : 0
   const slices = summary.byCategory
     .filter((c) => c.spent > 0)
     .map((c) => ({
@@ -132,29 +139,58 @@ export function DashboardPage() {
           </button>
         )}
 
-        {!!saved && (
-          <button
-            type="button"
-            onClick={() => navigate('/savings')}
-            aria-label="Savings"
-            className="mt-0.5 flex items-center gap-2 rounded-full bg-blush/50 py-1 pr-4 pl-1 active:opacity-75"
-          >
-            <Ring
-              value={savedShare}
-              size={34}
-              stroke={4}
-              color="var(--color-good)"
-              trackColor="var(--color-mint)"
-            >
-              <span className="text-[0.6rem]" aria-hidden>
-                🏦
-              </span>
-            </Ring>
-            <span className="text-sm font-bold text-ink tabular-nums">
-              {formatMoney(saved, currency, { compact: true })}{' '}
-              <span className="font-semibold text-ink-soft">put aside</span>
-            </span>
-          </button>
+        {(!!saved || !!cash?.active) && (
+          <div className="mt-0.5 flex flex-wrap items-center justify-center gap-2">
+            {!!saved && (
+              <button
+                type="button"
+                onClick={() => navigate('/savings')}
+                aria-label="Savings"
+                className="flex items-center gap-2 rounded-full bg-blush/50 py-1 pr-4 pl-1 active:opacity-75"
+              >
+                <Ring
+                  value={savedShare}
+                  size={34}
+                  stroke={4}
+                  color="var(--color-good)"
+                  trackColor="var(--color-mint)"
+                >
+                  <span className="text-[0.6rem]" aria-hidden>
+                    🏦
+                  </span>
+                </Ring>
+                <span className="text-sm font-bold text-ink tabular-nums">
+                  {formatMoney(saved, currency, { compact: true })}{' '}
+                  <span className="font-semibold text-ink-soft">put aside</span>
+                </span>
+              </button>
+            )}
+
+            {!!cash?.active && (
+              <button
+                type="button"
+                onClick={() => navigate('/cash')}
+                aria-label="Cash in hand"
+                className="flex items-center gap-2 rounded-full bg-blush/50 py-1 pr-4 pl-1 active:opacity-75"
+              >
+                <Ring
+                  value={cashShare}
+                  size={34}
+                  stroke={4}
+                  color="var(--color-rose)"
+                  trackColor="var(--color-blush)"
+                >
+                  <span className="text-[0.6rem]" aria-hidden>
+                    💵
+                  </span>
+                </Ring>
+                <span className="text-sm font-bold text-ink tabular-nums">
+                  {formatMoney(inCash, currency, { compact: true })}{' '}
+                  <span className="font-semibold text-ink-soft">in cash</span>
+                </span>
+              </button>
+            )}
+          </div>
         )}
       </Card>
 

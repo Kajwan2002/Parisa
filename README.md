@@ -125,7 +125,7 @@ Two different things, kept apart:
 - **Export** (Settings → Export) is a readable copy of whichever months you
   pick. Presets for this month, last month, the last three and this year, or
   two month pickers for anything else; tick which of summary, categories,
-  transactions, income, shared tab, installments and savings to include; and
+  transactions, income, shared tab, installments, savings and cash to include; and
   choose a `.csv` that opens in a spreadsheet or a laid-out `.txt`. Spending can be
   everything or only what you paid for on your own, dropping the split rows.
 
@@ -147,6 +147,33 @@ to fixing a figure you mistyped.
 
 - `savings` — `in` and `out` move money and the balance; `adjust` carries a
   signed difference and never touches it.
+
+## Cash in hand
+
+The money in your pocket, kept apart from the account without being kept apart
+from your spending.
+
+Taking cash out of the machine is **not** spending: it is the same money in
+another pocket, so the balance doesn't move — only where it sits changes.
+Paying back in is the same in reverse. What spends it is an ordinary expense
+with *Paid in cash* ticked: it counts in history, categories and budgets exactly
+like any other, and comes off the pocket instead of leaving the account twice.
+
+Splits work unchanged. Tick both toggles and the whole bill leaves your pocket —
+the note you handed over — while only your share is your cost and their share
+goes on the tab, at whatever percentage you set.
+
+Correcting the amount is the one thing that touches nothing else: a recount is
+not spending, so only the difference is recorded and the balance stays put.
+
+- `cash` — `in` and `out` move the money between pockets; `adjust` carries a
+  signed difference. None of the three change the balance.
+- `Expense.paidWithCash` / `TabEntry.paidWithCash` — which pocket paid. Local to
+  the phone: it never goes over the wire, and an edit arriving from the other
+  phone cannot clear it.
+
+The pocket stays invisible until it is used — the toggle on the expense sheet
+only appears once there is cash to spend.
 
 ## The running balance
 

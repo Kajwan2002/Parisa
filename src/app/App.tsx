@@ -6,6 +6,7 @@ import { materializeRecurring } from '@/db/recurring'
 import { ensureSeeded } from '@/db/seed'
 import { useSettings } from '@/db/queries'
 import { BudgetsPage } from '@/features/budgets/BudgetsPage'
+import { CashPage } from '@/features/cash/CashPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ExpenseEditorProvider, useExpenseEditor } from '@/features/expenses/ExpenseEditorProvider'
@@ -74,6 +75,7 @@ function Shell() {
         <Route path="/settings/categories" element={<CategoriesPage />} />
         <Route path="/recurring" element={<RecurringPage />} />
         <Route path="/savings" element={<SavingsPage />} />
+        <Route path="/cash" element={<CashPage />} />
         <Route path="/plans" element={<PlansPage />} />
         <Route path="/plans/card/:cardName" element={<CardPage />} />
         <Route path="/plans/:planId" element={<PlanDetailPage />} />

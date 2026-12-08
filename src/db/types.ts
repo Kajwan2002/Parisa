@@ -26,6 +26,12 @@ export interface Expense {
   tabEntryId?: string | null
   /** set when this expense was logged by paying an installment */
   planPaymentId?: string | null
+  /**
+   * Paid out of the cash in your pocket rather than the account. The money is
+   * spent either way — this only says which pocket it came from, so the cash
+   * pot can be drawn down. Missing on older rows, which means "from the account".
+   */
+  paidWithCash?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -52,6 +58,13 @@ export interface TabEntry {
   date: DateStr
   /** the linked consumption Expense for `yourShare` (null when yourShare is 0) */
   expenseId: string | null
+  /**
+   * You fronted the whole bill out of your pocket money. Local to this phone —
+   * which pocket *you* paid from is nobody else's business, so it never goes
+   * over the wire and a row arriving from the other phone never clears it.
+   * Only meaningful while `paidBy` is 'you'.
+   */
+  paidWithCash?: boolean
   /** which phone typed this in; undefined on rows written before sync existed */
   authorSide?: Side
   createdAt: number
@@ -208,6 +221,34 @@ export type SavingsKind = 'in' | 'out' | 'adjust'
 export interface SavingsEntry {
   id: string
   kind: SavingsKind
+  /** cents; for 'adjust' this is the signed difference, so it can be negative */
+  amount: number
+  date: DateStr
+  note: string
+  createdAt: number
+}
+
+/* ------------------------------ cash in hand ----------------------------- */
+
+/**
+ * One movement between your account and the cash in your pocket.
+ *
+ *   'in'     — taken out of the account as cash: the note is in your hand now
+ *   'out'    — paid back into the account: the cash is gone from your pocket
+ *   'adjust' — the count was simply wrong (found a note, miscounted). Fixes the
+ *              cash figure only; nothing moved between account and pocket, so
+ *              your balance is deliberately left alone.
+ *
+ * Neither 'in' nor 'out' changes how much money you have — it only changes
+ * which pocket it sits in — so unlike savings these never touch the balance
+ * either. What spends your money is paying with the cash, and that is an
+ * ordinary expense flagged `paidWithCash`.
+ */
+export type CashKind = 'in' | 'out' | 'adjust'
+
+export interface CashEntry {
+  id: string
+  kind: CashKind
   /** cents; for 'adjust' this is the signed difference, so it can be negative */
   amount: number
   date: DateStr

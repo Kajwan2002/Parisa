@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type {
+  CashEntry,
   Category,
   Expense,
   Income,
@@ -24,6 +25,7 @@ export const db = new Dexie(import.meta.env.VITE_DB_NAME || 'parisa') as Dexie &
   recurring: EntityTable<Recurring, 'id'>
   plans: EntityTable<Plan, 'id'>
   savings: EntityTable<SavingsEntry, 'id'>
+  cash: EntityTable<CashEntry, 'id'>
   planPayments: EntityTable<PlanPayment, 'id'>
   tabEntries: EntityTable<TabEntry, 'id'>
   tabSettlements: EntityTable<TabSettlement, 'id'>
@@ -80,6 +82,13 @@ db.version(5).stores({
 // or re-indexed, so the upgrade cannot disturb data already on the phone.
 db.version(6).stores({
   savings: 'id, date',
+})
+
+// v7 — cash in hand. Additive in the same way: one new store for the movements
+// between account and pocket. The flag on an expense saying it was paid in cash
+// is an ordinary field, so it needs no index and no migration.
+db.version(7).stores({
+  cash: 'id, date',
 })
 
 /** Ask the browser to keep our data (helps on iOS home-screen installs). */

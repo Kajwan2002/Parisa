@@ -42,6 +42,7 @@ const PARTS: { key: ExportPart; label: string; hint: string }[] = [
   { key: 'tab', label: 'Shared tab', hint: 'Split expenses and settlements' },
   { key: 'plans', label: 'Installments', hint: 'Plans and the payments made' },
   { key: 'savings', label: 'Savings', hint: 'What went in, out and earned' },
+  { key: 'cash', label: 'Cash in hand', hint: 'Money in your pocket and what it paid' },
 ]
 
 export function ExportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

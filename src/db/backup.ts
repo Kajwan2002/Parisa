@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import { db } from './db'
 import { updateSettings } from './repo'
 import type {
+  CashEntry,
   Category,
   Expense,
   Income,
@@ -15,7 +16,7 @@ import type {
   TabTombstone,
 } from './types'
 
-const BACKUP_VERSION = 6
+const BACKUP_VERSION = 7
 
 export interface BackupFile {
   app: 'parisa'
@@ -28,6 +29,7 @@ export interface BackupFile {
     recurring?: Recurring[]
     plans?: Plan[]
     savings?: SavingsEntry[]
+    cash?: CashEntry[]
     planPayments?: PlanPayment[]
     tabEntries?: TabEntry[]
     tabSettlements?: TabSettlement[]
@@ -47,6 +49,7 @@ export async function buildBackup(): Promise<BackupFile> {
     recurring,
     plans,
     savings,
+    cash,
     planPayments,
     tabEntries,
     tabSettlements,
@@ -59,6 +62,7 @@ export async function buildBackup(): Promise<BackupFile> {
     db.recurring.toArray(),
     db.plans.toArray(),
     db.savings.toArray(),
+    db.cash.toArray(),
     db.planPayments.toArray(),
     db.tabEntries.toArray(),
     db.tabSettlements.toArray(),
@@ -76,6 +80,7 @@ export async function buildBackup(): Promise<BackupFile> {
       recurring,
       plans,
       savings,
+      cash,
       planPayments,
       tabEntries,
       tabSettlements,
@@ -152,6 +157,7 @@ export async function importBackup(text: string): Promise<ImportResult> {
     recurring,
     plans,
     savings,
+    cash,
     planPayments,
     tabEntries,
     tabSettlements,
@@ -168,6 +174,7 @@ export async function importBackup(text: string): Promise<ImportResult> {
       db.recurring,
       db.plans,
       db.savings,
+      db.cash,
       db.planPayments,
       db.tabEntries,
       db.tabSettlements,
@@ -182,6 +189,7 @@ export async function importBackup(text: string): Promise<ImportResult> {
         db.recurring.clear(),
         db.plans.clear(),
         db.savings.clear(),
+        db.cash.clear(),
         db.planPayments.clear(),
         db.tabEntries.clear(),
         db.tabSettlements.clear(),
@@ -194,6 +202,7 @@ export async function importBackup(text: string): Promise<ImportResult> {
       if (recurring?.length) await db.recurring.bulkAdd(recurring)
       if (plans?.length) await db.plans.bulkAdd(plans)
       if (savings?.length) await db.savings.bulkAdd(savings)
+      if (cash?.length) await db.cash.bulkAdd(cash)
       if (planPayments?.length) await db.planPayments.bulkAdd(planPayments)
       if (tabEntries?.length) await db.tabEntries.bulkAdd(tabEntries)
       if (tabSettlements?.length) await db.tabSettlements.bulkAdd(tabSettlements)
@@ -220,6 +229,7 @@ export async function wipeAll(): Promise<void> {
       db.recurring,
       db.plans,
       db.savings,
+      db.cash,
       db.planPayments,
       db.tabEntries,
       db.tabSettlements,
@@ -235,6 +245,7 @@ export async function wipeAll(): Promise<void> {
         db.recurring.clear(),
         db.plans.clear(),
         db.savings.clear(),
+        db.cash.clear(),
         db.planPayments.clear(),
         db.tabEntries.clear(),
         db.tabSettlements.clear(),

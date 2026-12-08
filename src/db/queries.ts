@@ -12,12 +12,14 @@ import {
   type YearKey,
 } from '@/lib/dates'
 import { onSyncActivity, statusOf, type SyncStatus } from '@/sync/engine'
+import { cashPaid, cashTotal } from './cash'
 import { buildPlanView, planSplitPct, splitShareOf, type PlanView } from './plans'
 import { savingsMovedIn, savingsTotal } from './savings'
 import { THEME } from '@/theme/themes'
 import { db } from './db'
 import { getSettings } from './repo'
 import type {
+  CashEntry,
   Category,
   SavingsEntry,
   Expense,
@@ -265,6 +267,128 @@ export function useSavings(): SavingsEntry[] | undefined {
 
 export function useSavingsTotal(): number | undefined {
   return useLiveQuery(async () => savingsTotal(await db.savings.toArray()), [])
+}
+
+/* ------------------------------ cash in hand ----------------------------- */
+
+export interface CashSummary {
+  /** what is in your pocket right now */
+  total: number
+  /** net taken out of the account as cash */
+  moved: number
+  /** signed total of corrections to the count */
+  corrections: number
+  /** paid in cash, all time */
+  spent: number
+  /** paid in cash this month */
+  spentThisMonth: number
+  /** whether the pocket has been used at all, so the app can stay out of the way */
+  active: boolean
+}
+
+export function useCashSummary(): CashSummary | undefined {
+  return useLiveQuery(async () => {
+    const [entries, expenses, tabEntries] = await Promise.all([
+      db.cash.toArray(),
+      db.expenses.toArray(),
+      db.tabEntries.toArray(),
+    ])
+    const month = currentMonthKey()
+    const thisMonth = cashPaid(
+      expenses.filter((e) => monthKeyOf(e.spentOn) === month),
+      tabEntries.filter((t) => monthKeyOf(t.date) === month),
+    )
+    return {
+      total: cashTotal(entries, expenses, tabEntries),
+      moved: entries.reduce(
+        (n, e) => (e.kind === 'in' ? n + e.amount : e.kind === 'out' ? n - e.amount : n),
+        0,
+      ),
+      corrections: entries
+        .filter((e) => e.kind === 'adjust')
+        .reduce((n, e) => n + e.amount, 0),
+      spent: cashPaid(expenses, tabEntries),
+      spentThisMonth: thisMonth,
+      active: entries.length > 0,
+    }
+  }, [])
+}
+
+/** Has the cash pocket ever been used? Gates the toggle on the expense sheet. */
+export function useCashActive(): boolean | undefined {
+  return useLiveQuery(async () => (await db.cash.count()) > 0, [])
+}
+
+/**
+ * One line of the cash page: movements between account and pocket, and the
+ * payments made with the cash, in one list — which is the only place the two
+ * halves of the pocket can be read together.
+ */
+export interface WalletRow {
+  id: string
+  date: DateStr
+  kind: CashEntry['kind'] | 'spent'
+  /** + into your pocket, − out of it */
+  amount: number
+  label: string
+  note: string
+  /** a spent row opens the expense it came from */
+  expenseId?: string
+  tabEntryId?: string
+}
+
+export function useWalletRows(): WalletRow[] | undefined {
+  return useLiveQuery(async () => {
+    const [entries, expenses, tabEntries, settings] = await Promise.all([
+      db.cash.toArray(),
+      db.expenses.toArray(),
+      db.tabEntries.toArray(),
+      getSettings(),
+    ])
+    const partner = settings.partnerName.trim() || 'Partner'
+
+    const rows: WalletRow[] = [
+      ...entries.map((e) => ({
+        id: e.id,
+        date: e.date,
+        kind: e.kind,
+        amount: e.kind === 'out' ? -e.amount : e.amount,
+        label:
+          e.kind === 'in'
+            ? 'Taken out of the account'
+            : e.kind === 'out'
+              ? 'Paid back into the account'
+              : e.amount >= 0
+                ? 'Correction — found'
+                : 'Correction — missing',
+        note: e.note,
+      })),
+      ...expenses
+        .filter((e) => e.paidWithCash && !e.tabEntryId)
+        .map((e) => ({
+          id: e.id,
+          date: e.spentOn,
+          kind: 'spent' as const,
+          amount: -e.amount,
+          label: e.note || 'Paid in cash',
+          note: '',
+          expenseId: e.id,
+        })),
+      ...tabEntries
+        .filter((t) => t.paidWithCash && t.paidBy === 'you')
+        .map((t) => ({
+          id: t.id,
+          date: t.date,
+          kind: 'spent' as const,
+          amount: -t.total,
+          label: t.note || 'Paid in cash',
+          note: `split with ${partner}`,
+          tabEntryId: t.id,
+        })),
+    ]
+
+    return rows.sort((a, b) => b.date.localeCompare(a.date) || a.label.localeCompare(b.label))
+  }, [])
 }
 
 /* ----------------------------- installments ----------------------------- */

@@ -19,7 +19,7 @@ import {
   updateExpense,
   updateSharedExpense,
 } from '@/db/repo'
-import { useCategories, useExpense, useSettings, useTabEntry } from '@/db/queries'
+import { useCashActive, useCategories, useExpense, useSettings, useTabEntry } from '@/db/queries'
 import { cheer } from '@/theme/apply'
 import type { TabParty } from '@/db/types'
 import { CategoryForm } from '@/features/categories/CategoryForm'
@@ -38,6 +38,7 @@ export function ExpenseSheet({ open, editId, editTabId, onClose }: ExpenseSheetP
   const editingExpense = useExpense(editId)
   const linkedTabId = editTabId ?? editingExpense?.tabEntryId ?? null
   const editingTab = useTabEntry(linkedTabId)
+  const cashActive = useCashActive()
   const currency = settings?.currency ?? 'EUR'
   const partnerName = settings?.partnerName?.trim() || 'Partner'
 
@@ -51,6 +52,7 @@ export function ExpenseSheet({ open, editId, editTabId, onClose }: ExpenseSheetP
   const [shared, setShared] = useState(false)
   const [paidBy, setPaidBy] = useState<TabParty>('you')
   const [yourShare, setYourShare] = useState(0)
+  const [paidWithCash, setPaidWithCash] = useState(false)
   const [creatingCat, setCreatingCat] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const hydratedFor = useRef<string | null>(null)
@@ -73,12 +75,14 @@ export function ExpenseSheet({ open, editId, editTabId, onClose }: ExpenseSheetP
       setCategoryId(editingTab.categoryId)
       setSpentOn(editingTab.date)
       setNote(editingTab.note)
+      setPaidWithCash(!!editingTab.paidWithCash)
     } else if (editId && editingExpense) {
       setShared(false)
       setCents(editingExpense.amount)
       setCategoryId(editingExpense.categoryId)
       setSpentOn(editingExpense.spentOn)
       setNote(editingExpense.note)
+      setPaidWithCash(!!editingExpense.paidWithCash)
     } else {
       setShared(false)
       setCents(0)
@@ -87,6 +91,7 @@ export function ExpenseSheet({ open, editId, editTabId, onClose }: ExpenseSheetP
       setCategoryId(null)
       setSpentOn(todayStr())
       setNote('')
+      setPaidWithCash(false)
     }
     setCreatingCat(false)
     hydratedFor.current = key
@@ -96,6 +101,10 @@ export function ExpenseSheet({ open, editId, editTabId, onClose }: ExpenseSheetP
   const clampedYourShare = Math.min(cents, Math.max(0, yourShare))
   const partnerShare = Math.max(0, cents - clampedYourShare)
   const canSave = cents > 0
+  // the pocket stays out of sight until it's been used — and a bill they paid
+  // never came out of your pocket, so there is nothing to ask about
+  const cashOffered = (cashActive || paidWithCash) && !(shared && paidBy === 'partner')
+  const cash = cashOffered && paidWithCash
 
   function toggleShared(v: boolean) {
     setShared(v)
@@ -113,6 +122,7 @@ export function ExpenseSheet({ open, editId, editTabId, onClose }: ExpenseSheetP
         categoryId,
         note,
         date: spentOn,
+        paidWithCash: cash,
       }
       if (linkedTabId) await updateSharedExpense(linkedTabId, payload)
       else {
@@ -122,11 +132,17 @@ export function ExpenseSheet({ open, editId, editTabId, onClose }: ExpenseSheetP
     } else {
       if (linkedTabId) {
         await deleteSharedExpense(linkedTabId) // converted back to a normal expense
-        await addExpense({ amount: cents, categoryId, note, spentOn })
+        await addExpense({ amount: cents, categoryId, note, spentOn, paidWithCash: cash })
       } else if (editId) {
-        await updateExpense(editId, { amount: cents, categoryId, spentOn, note })
+        await updateExpense(editId, {
+          amount: cents,
+          categoryId,
+          spentOn,
+          note,
+          paidWithCash: cash,
+        })
       } else {
-        await addExpense({ amount: cents, categoryId, note, spentOn })
+        await addExpense({ amount: cents, categoryId, note, spentOn, paidWithCash: cash })
       }
     }
     toast(cheer(anyEdit ? 'Saved 💕' : 'Added 💕'))
@@ -256,6 +272,25 @@ export function ExpenseSheet({ open, editId, editTabId, onClose }: ExpenseSheetP
               </div>
             )}
           </div>
+
+          {cashOffered && (
+            <label className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3 shadow-card">
+              <span className="font-bold text-ink">
+                Paid in cash
+                <span className="block text-xs font-semibold text-ink-faint">
+                  {shared
+                    ? 'The whole bill came out of your pocket money'
+                    : 'Comes out of your pocket money, not the account'}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                checked={paidWithCash}
+                onChange={(e) => setPaidWithCash(e.target.checked)}
+                className="h-6 w-6 accent-[var(--color-rose)]"
+              />
+            </label>
+          )}
 
           <label>
             <span className="mb-2 block px-1 text-xs font-bold text-ink-soft">Date</span>

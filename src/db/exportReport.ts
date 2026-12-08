@@ -2,6 +2,7 @@ import { fromCents } from '@/lib/money'
 import { monthKeyOf, monthLabel, shiftMonth, type MonthKey } from '@/lib/dates'
 import { db } from './db'
 import { incomeForMonth } from './queries'
+import { cashTotal } from './cash'
 import { savingsTotal } from './savings'
 import { getSettings } from './repo'
 import type { Expense } from './types'
@@ -23,6 +24,7 @@ export type ExportPart =
   | 'tab'
   | 'plans'
   | 'savings'
+  | 'cash'
 
 export interface ExportOptions {
   fromMonth: MonthKey
@@ -36,6 +38,7 @@ export interface ExportOptions {
   tab: boolean
   plans: boolean
   savings: boolean
+  cash: boolean
 }
 
 export type ExportParts = Record<ExportPart, boolean>
@@ -50,6 +53,7 @@ export const DEFAULT_EXPORT: ExportParts & { format: ExportFormat; scope: Export
   tab: false,
   plans: false,
   savings: false,
+  cash: false,
 }
 
 /** Every month key from one to the other, inclusive. */
@@ -78,10 +82,12 @@ interface Section {
 }
 
 function expenseKind(e: Expense): string {
-  if (e.planPaymentId) return 'installment'
-  if (e.tabEntryId) return 'split'
-  if (e.recurringId) return 'recurring'
-  return ''
+  const parts: string[] = []
+  if (e.planPaymentId) parts.push('installment')
+  else if (e.tabEntryId) parts.push('split')
+  else if (e.recurringId) parts.push('recurring')
+  if (e.paidWithCash) parts.push('cash')
+  return parts.join(' + ')
 }
 
 export interface BuiltReport {
@@ -96,18 +102,29 @@ export async function buildReport(options: ExportOptions): Promise<BuiltReport> 
   const { fromMonth, toMonth } = options
   const months = monthsInRange(fromMonth, toMonth)
 
-  const [expenses, categories, incomeRows, tabEntries, settlements, plans, planPayments, savings, settings] =
-    await Promise.all([
-      db.expenses.toArray(),
-      db.categories.toArray(),
-      db.income.toArray(),
-      db.tabEntries.toArray(),
-      db.tabSettlements.toArray(),
-      db.plans.toArray(),
-      db.planPayments.toArray(),
-      db.savings.toArray(),
-      getSettings(),
-    ])
+  const [
+    expenses,
+    categories,
+    incomeRows,
+    tabEntries,
+    settlements,
+    plans,
+    planPayments,
+    savings,
+    cashEntries,
+    settings,
+  ] = await Promise.all([
+    db.expenses.toArray(),
+    db.categories.toArray(),
+    db.income.toArray(),
+    db.tabEntries.toArray(),
+    db.tabSettlements.toArray(),
+    db.plans.toArray(),
+    db.planPayments.toArray(),
+    db.savings.toArray(),
+    db.cash.toArray(),
+    getSettings(),
+  ])
 
   const catById = new Map(categories.map((c) => [c.id, c]))
   const catName = (id: string | null) =>
@@ -283,6 +300,45 @@ export async function buildReport(options: ExportOptions): Promise<BuiltReport> 
           e.note,
         ]),
         ['', 'Balance now', amount(savingsTotal(savings)), ''],
+      ],
+    })
+  }
+
+  /* ---------------------------------- cash -------------------------------- */
+  if (options.cash) {
+    const moves = cashEntries
+      .filter((e) => inRange(e.date, fromMonth, toMonth))
+      .sort((a, b) => a.date.localeCompare(b.date))
+    // a split bill paid in cash left your pocket whole, so it is listed at its
+    // total from the tab entry rather than at your share of it
+    const ownInCash = periodExpenses.filter((e) => e.paidWithCash && !e.tabEntryId)
+    const sharedInCash = tabEntries.filter(
+      (t) => t.paidWithCash && t.paidBy === 'you' && inRange(t.date, fromMonth, toMonth),
+    )
+    const paidInCash = [
+      ...ownInCash.map((e) => ({ date: e.spentOn, amount: e.amount, note: e.note })),
+      ...sharedInCash.map((t) => ({
+        date: t.date,
+        amount: t.total,
+        note: t.note ? `${t.note} (split)` : 'split expense',
+      })),
+    ].sort((x, y) => x.date.localeCompare(y.date))
+    sections.push({
+      title: 'Cash in hand',
+      head: ['Date', 'What', 'Amount', 'Note'],
+      rows: [
+        ...moves.map((e) => [
+          e.date,
+          e.kind === 'in'
+            ? 'taken out of the account'
+            : e.kind === 'out'
+              ? 'paid back into the account'
+              : 'correction',
+          amount(e.amount),
+          e.note,
+        ]),
+        ...paidInCash.map((e) => [e.date, 'paid in cash', amount(-e.amount), e.note]),
+        ['', 'In your pocket now', amount(cashTotal(cashEntries, expenses, tabEntries)), ''],
       ],
     })
   }

@@ -145,6 +145,7 @@ export function SettingsPage() {
           <Row label="Shared tab" emoji="🤝" onClick={() => navigate('/tab')} />
           <Row label="Income" emoji="💶" onClick={() => navigate('/income')} />
           <Row label="Savings" emoji="🏦" onClick={() => navigate('/savings')} />
+          <Row label="Cash in hand" emoji="💵" onClick={() => navigate('/cash')} />
         </Card>
       </section>
 

@@ -89,6 +89,8 @@ export interface ExpenseInput {
   categoryId: string | null
   note: string
   spentOn: string
+  /** paid out of the cash in your pocket rather than the account */
+  paidWithCash?: boolean
 }
 
 export async function addExpense(input: ExpenseInput): Promise<string> {
@@ -100,6 +102,7 @@ export async function addExpense(input: ExpenseInput): Promise<string> {
     categoryId: input.categoryId,
     note: input.note.trim(),
     spentOn: input.spentOn,
+    paidWithCash: input.paidWithCash ?? false,
     createdAt: now,
     updatedAt: now,
   })
@@ -140,6 +143,8 @@ export interface SharedExpenseInput {
   categoryId: string | null
   note: string
   date: string
+  /** you fronted the whole bill in cash (only meaningful when you paid) */
+  paidWithCash?: boolean
   /** set when this shared expense is also an installment payment */
   planPaymentId?: string | null
 }
@@ -158,6 +163,8 @@ export async function addSharedExpense(input: SharedExpenseInput): Promise<strin
   const tabId = newId()
   const { total, yourShare, partnerShare } = cleanShares(input)
   const note = input.note.trim()
+  // whichever pocket they paid from is their business, not ours
+  const paidWithCash = input.paidBy === 'you' && !!input.paidWithCash
 
   await db.transaction('rw', db.expenses, db.tabEntries, async () => {
     let expenseId: string | null = null
@@ -171,6 +178,7 @@ export async function addSharedExpense(input: SharedExpenseInput): Promise<strin
         spentOn: input.date,
         tabEntryId: tabId,
         planPaymentId: input.planPaymentId ?? null,
+        paidWithCash,
         createdAt: now,
         updatedAt: now,
       })
@@ -185,6 +193,7 @@ export async function addSharedExpense(input: SharedExpenseInput): Promise<strin
       note,
       date: input.date,
       expenseId,
+      paidWithCash,
       authorSide: MY_SIDE,
       createdAt: now,
       updatedAt: now,
@@ -200,6 +209,7 @@ export async function updateSharedExpense(
   const now = Date.now()
   const { total, yourShare, partnerShare } = cleanShares(input)
   const note = input.note.trim()
+  const paidWithCash = input.paidBy === 'you' && !!input.paidWithCash
 
   await db.transaction('rw', db.expenses, db.tabEntries, async () => {
     const entry = await db.tabEntries.get(tabId)
@@ -213,6 +223,7 @@ export async function updateSharedExpense(
           categoryId: input.categoryId,
           note,
           spentOn: input.date,
+          paidWithCash,
           updatedAt: now,
         })
       } else {
@@ -224,6 +235,7 @@ export async function updateSharedExpense(
           note,
           spentOn: input.date,
           tabEntryId: tabId,
+          paidWithCash,
           createdAt: now,
           updatedAt: now,
         })
@@ -242,6 +254,7 @@ export async function updateSharedExpense(
       note,
       date: input.date,
       expenseId,
+      paidWithCash,
       updatedAt: now,
     })
   })
@@ -383,6 +396,9 @@ export async function applyRemoteEntry(
         note: fields.note,
         date: fields.date,
         expenseId,
+        // local only, and never carried on the wire: don't let an edit from the
+        // other phone forget that this one came out of your pocket
+        paidWithCash: fields.paidBy === 'you' ? (existing?.paidWithCash ?? false) : false,
         authorSide: fields.authorSide,
         createdAt: fields.createdAt,
         updatedAt: fields.updatedAt,
