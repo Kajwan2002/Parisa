@@ -128,19 +128,60 @@ function fullYear(n: number): number {
   return n >= 100 ? n : n + 2000
 }
 
+const MONTHS: Record<string, number> = {
+  // the phone writes the month out in words, in whatever language it is set to
+  januar: 1, january: 1, jan: 1,
+  februar: 2, february: 2, feb: 2,
+  marz: 3, march: 3, mar: 3, mrz: 3,
+  april: 4, apr: 4,
+  mai: 5, may: 5,
+  juni: 6, june: 6, jun: 6,
+  juli: 7, july: 7, jul: 7,
+  august: 8, aug: 8,
+  september: 9, sept: 9, sep: 9,
+  oktober: 10, october: 10, okt: 10, oct: 10,
+  november: 11, nov: 11,
+  dezember: 12, december: 12, dez: 12, dec: 12,
+}
+
+function monthFromWord(word: string): number | null {
+  const w = word
+    .toLowerCase()
+    .replace(/[äà]/g, 'a')
+    .replace(/[öó]/g, 'o')
+    .replace(/[üú]/g, 'u')
+    .replace(/[^a-z]/g, '')
+  return MONTHS[w] ?? null
+}
+
 /**
- * A date from a cell: "2026-12-08", "08.12.2026", "8.12.26", "08/12/2026",
- * "2026/12/08", with any time after it ignored. Day-first where it's ambiguous,
- * which is what European statements use.
+ * A date from a cell. Numeric forms — "2026-12-08", "08.12.2026", "8.12.26",
+ * "08/12/2026" — and the written-out ones the Shortcuts automation produces,
+ * "19. Dezember 2026" or "December 19, 2026", in German or English. Any time
+ * after the date is ignored, as is a weekday in front of it. Day-first where
+ * it's ambiguous, which is what European statements use.
  */
 export function parseDateCell(raw: string): DateStr | null {
-  const s = (raw ?? '').trim().split(/[\sT]/)[0]
+  let s = (raw ?? '').trim()
+  if (!s) return null
+  // drop any clock time, a leading weekday, and trailing punctuation
+  s = s
+    .replace(/\b\d{1,2}:\d{2}(:\d{2})?\s*([AaPp]\.?[Mm]\.?)?/g, ' ')
+    .replace(/^[A-Za-zÄÖÜäöüß]+,\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    // "19. Dezember 2026 um 12:55" leaves a dangling "um" once the time is gone
+    .replace(/\s+(um|at|uhr|clock|o'clock)\s*$/i, '')
+    .replace(/[,;.]+$/, '')
+    .trim()
   if (!s) return null
 
-  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(s)
+  const first = s.split(/[\sT]/)[0]
+
+  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(first)
   if (m) return validDate(Number(m[1]), Number(m[2]), Number(m[3]))
 
-  m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/.exec(s)
+  m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/.exec(first)
   if (m) {
     const a = Number(m[1])
     const b = Number(m[2])
@@ -149,6 +190,21 @@ export function parseDateCell(raw: string): DateStr | null {
     if (b > 12 && a <= 12) return validDate(year, a, b)
     return validDate(year, b, a) // day first
   }
+
+  // "19. Dezember 2026" / "19 December 2026"
+  m = /^(\d{1,2})\.?\s+([A-Za-zÄÖÜäöüß]+)\.?\s+(\d{2,4})$/.exec(s)
+  if (m) {
+    const month = monthFromWord(m[2])
+    if (month) return validDate(fullYear(Number(m[3])), month, Number(m[1]))
+  }
+
+  // "December 19, 2026" / "Dez 19 2026"
+  m = /^([A-Za-zÄÖÜäöüß]+)\.?\s+(\d{1,2}),?\s+(\d{2,4})$/.exec(s)
+  if (m) {
+    const month = monthFromWord(m[1])
+    if (month) return validDate(fullYear(Number(m[3])), month, Number(m[2]))
+  }
+
   return null
 }
 
