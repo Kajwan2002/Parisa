@@ -179,7 +179,8 @@ only appears once there is cash to spend.
 
 Apple doesn't let any app read your Apple Pay transactions, and there is no API
 for it — so the phone writes them down instead. A Shortcuts automation on the
-**Transaction** trigger appends `date,amount,merchant` to a file on every tap;
+**Wallet** trigger (Apple lists it under that name; the payment is what it hands
+over) appends `date,amount,merchant` to a file on every tap;
 Settings → **Imported payments** reads that file. A bank's CSV export works in
 the same screen, and catches everything rather than only card taps.
 

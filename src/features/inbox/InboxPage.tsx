@@ -276,25 +276,32 @@ export function InboxPage() {
         </summary>
         <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-ink-soft">
           <li>
-            Open <b>Shortcuts</b> → <b>Automation</b> → <b>＋</b> → <b>Transaction</b>.
+            Open <b>Shortcuts</b> → <b>Automation</b> → <b>＋</b> → <b>Wallet</b>. (That's the
+            one — the payment itself is what it hands over.)
           </li>
           <li>
-            Pick the cards you pay with, choose <b>Run Immediately</b>, and turn off <b>Notify When
-            Run</b>.
+            Tick the cards you pay with → <b>Next</b>, then choose <b>Run Immediately</b> and turn
+            off <b>Notify When Run</b>.
           </li>
           <li>
-            Add the action <b>Text</b> and put in, each from the Transaction variable:
+            Add the action <b>Text</b>. Insert the <b>Shortcut Input</b> variable three times with
+            commas between, tapping each one to pick <b>Date</b>, then <b>Amount</b>, then{' '}
+            <b>Merchant</b>:
             <code className="mt-1 block rounded-xl bg-blush/50 px-2 py-1 text-xs">
               Date,Amount,Merchant
             </code>
-            as one line, separated by commas.
           </li>
           <li>
             Add <b>Append to Text File</b>, pointing at a file in iCloud Drive called{' '}
             <b>payments.csv</b>.
           </li>
           <li>
-            When you want to sort them, come back here, tap <b>Import a file</b> and pick that file.
+            Test it by actually paying for something — running the automation by hand inside
+            Shortcuts passes nothing along, so the fields come out empty and it looks broken when
+            it isn't.
+          </li>
+          <li>
+            Then come back here, tap <b>Import a file</b> and pick that file.
           </li>
         </ol>
         <p className="mt-3 text-xs font-semibold text-ink-faint">
