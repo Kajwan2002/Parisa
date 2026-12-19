@@ -21,6 +21,8 @@ import { getSettings } from './repo'
 import type {
   CashEntry,
   Category,
+  InboxEntry,
+  MerchantRule,
   SavingsEntry,
   Expense,
   Income,
@@ -388,6 +390,54 @@ export function useWalletRows(): WalletRow[] | undefined {
     ]
 
     return rows.sort((a, b) => b.date.localeCompare(a.date) || a.label.localeCompare(b.label))
+  }, [])
+}
+
+/* ------------------------------ import inbox ----------------------------- */
+
+export interface InboxView {
+  /** waiting to be told what they were, newest first */
+  pending: InboxEntry[]
+  /** lately decided, for undoing a mistake */
+  recent: InboxEntry[]
+  /** what was learned, by merchant key */
+  rules: Map<string, MerchantRule>
+  /** how many waiting lines a learned rule already covers */
+  suggested: number
+}
+
+export function useInbox(): InboxView | undefined {
+  return useLiveQuery(async () => {
+    const [entries, rules] = await Promise.all([
+      db.inbox.toArray(),
+      db.merchantRules.toArray(),
+    ])
+    const byKey = new Map(rules.map((r) => [r.id, r]))
+    const pending = entries
+      .filter((e) => e.status === 'pending')
+      .sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description))
+    const recent = entries
+      .filter((e) => e.status !== 'pending')
+      .sort((a, b) => (b.decidedAt ?? 0) - (a.decidedAt ?? 0))
+      .slice(0, 12)
+    return {
+      pending,
+      recent,
+      rules: byKey,
+      suggested: pending.filter((e) => byKey.has(e.merchantKey)).length,
+    }
+  }, [])
+}
+
+/** Just the count, for the nudge on the dashboard. */
+export function useInboxPending(): number | undefined {
+  return useLiveQuery(() => db.inbox.where('status').equals('pending').count(), [])
+}
+
+export function useMerchantRules(): MerchantRule[] | undefined {
+  return useLiveQuery(async () => {
+    const all = await db.merchantRules.toArray()
+    return all.sort((a, b) => b.uses - a.uses || a.label.localeCompare(b.label))
   }, [])
 }
 

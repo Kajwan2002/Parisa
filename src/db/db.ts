@@ -2,6 +2,8 @@ import Dexie, { type EntityTable } from 'dexie'
 import type {
   CashEntry,
   Category,
+  InboxEntry,
+  MerchantRule,
   Expense,
   Income,
   Plan,
@@ -26,6 +28,8 @@ export const db = new Dexie(import.meta.env.VITE_DB_NAME || 'parisa') as Dexie &
   plans: EntityTable<Plan, 'id'>
   savings: EntityTable<SavingsEntry, 'id'>
   cash: EntityTable<CashEntry, 'id'>
+  inbox: EntityTable<InboxEntry, 'id'>
+  merchantRules: EntityTable<MerchantRule, 'id'>
   planPayments: EntityTable<PlanPayment, 'id'>
   tabEntries: EntityTable<TabEntry, 'id'>
   tabSettlements: EntityTable<TabSettlement, 'id'>
@@ -89,6 +93,14 @@ db.version(6).stores({
 // is an ordinary field, so it needs no index and no migration.
 db.version(7).stores({
   cash: 'id, date',
+})
+
+// v8 — the import inbox: payments read out of a file, and what you chose for
+// each shop so the next import already knows. Additive again: two new stores,
+// nothing existing is touched.
+db.version(8).stores({
+  inbox: 'id, date, status, merchantKey',
+  merchantRules: 'id',
 })
 
 /** Ask the browser to keep our data (helps on iOS home-screen installs). */

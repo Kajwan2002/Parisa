@@ -256,6 +256,54 @@ export interface CashEntry {
   createdAt: number
 }
 
+/* ----------------------------- imported feed ----------------------------- */
+
+/**
+ * One line read out of an imported file — a payment that happened, waiting to
+ * be told what it was.
+ *
+ * Every line ever seen is kept, decided or not: the row *is* the memory of
+ * having seen it, which is what lets the same file be imported again next month
+ * with only the new lines coming through.
+ */
+export interface InboxEntry {
+  /** `date|amount|merchant|nth` — stable, so a re-import lands on the same row */
+  id: string
+  date: DateStr
+  /** cents, always positive — money that left you */
+  amount: number
+  /** what the file said it was */
+  description: string
+  /** the description boiled down to the shop, used to look up what you chose before */
+  merchantKey: string
+  source: 'wallet' | 'bank'
+  status: 'pending' | 'added' | 'ignored'
+  /** what it turned into, so it can be undone cleanly */
+  expenseId: string | null
+  tabEntryId: string | null
+  cashEntryId: string | null
+  importedAt: number
+  decidedAt: number | null
+}
+
+/**
+ * What you chose last time for this shop. Saved on every accept, so the second
+ * REWE line arrives already in Groceries and only needs a tap.
+ */
+export interface MerchantRule {
+  /** the merchant key it applies to */
+  id: string
+  /** the description that taught it, for showing what it learned from */
+  label: string
+  categoryId: string | null
+  /** your percentage when this is normally split; null = not split */
+  splitYourPct: number | null
+  /** whether lines like this are spending or cash taken out of the account */
+  kind: 'expense' | 'cash'
+  uses: number
+  updatedAt: number
+}
+
 export type IncomeSource = string // "Salary" | "Parents" | "Gift" | custom
 
 export interface Income {

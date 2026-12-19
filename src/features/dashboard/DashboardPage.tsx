@@ -11,6 +11,7 @@ import {
   useActiveTheme,
   useCashSummary,
   useDashboard,
+  useInboxPending,
   useMonthExpenses,
   usePlannedTab,
   usePlansSummary,
@@ -38,6 +39,7 @@ export function DashboardPage() {
   const plannedTab = usePlannedTab()
   const saved = useSavingsTotal()
   const cash = useCashSummary()
+  const waiting = useInboxPending() ?? 0
   const t = useActiveTheme()
   const currency = settings?.currency ?? 'EUR'
 
@@ -193,6 +195,29 @@ export function DashboardPage() {
           </div>
         )}
       </Card>
+
+      {/* payments imported from a file, waiting to be sorted */}
+      {waiting > 0 && (
+        <button
+          type="button"
+          onClick={() => navigate('/inbox')}
+          className="flex items-center gap-3 rounded-3xl bg-surface px-5 py-4 text-left shadow-card active:opacity-80"
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blush text-lg">
+            📥
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-ink-soft">imported</p>
+            <p className="truncate font-extrabold text-ink">
+              {waiting === 1 ? '1 payment to sort' : `${waiting} payments to sort`}
+            </p>
+            <p className="truncate text-xs font-semibold text-ink-faint">
+              Say what they were and they go in
+            </p>
+          </div>
+          <span className="shrink-0 text-ink-faint">›</span>
+        </button>
+      )}
 
       {/* installments needing attention */}
       {plans && plans.next && (

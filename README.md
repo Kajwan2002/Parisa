@@ -175,6 +175,45 @@ not spending, so only the difference is recorded and the balance stays put.
 The pocket stays invisible until it is used — the toggle on the expense sheet
 only appears once there is cash to spend.
 
+## Imported payments
+
+Apple doesn't let any app read your Apple Pay transactions, and there is no API
+for it — so the phone writes them down instead. A Shortcuts automation on the
+**Transaction** trigger appends `date,amount,merchant` to a file on every tap;
+Settings → **Imported payments** reads that file. A bank's CSV export works in
+the same screen, and catches everything rather than only card taps.
+
+Nothing is ever added behind your back: every line lands in a list and waits to
+be told what it was.
+
+**Knowing what it has already seen.** Each line gets a fingerprint —
+`date | amount | merchant | which repeat it is`. Every line ever seen is kept,
+decided or not, because the row *is* the memory of having seen it. Lines are
+counted per fingerprint rather than matched one by one, so two identical
+coffees on the same day are two rows, while re-importing a file that has grown
+brings in only what's new. Re-importing the very same file adds nothing. That is
+what makes "export the whole month again" the normal way to use it.
+
+**Learning the category.** Accepting a line saves what you chose against a
+*merchant key* — the description boiled down to the shop, with receipt numbers,
+terminal codes, dates and card noise stripped out, so `REWE SAGT DANKE.
+4711//BERLIN/DE` and `REWE SAGT DANKE. 8822//BERLIN/DE` land on the same key.
+Next import, that shop arrives already sorted and needs one tap, or none at all
+via *Accept all already sorted*. Unknown shops always wait for you.
+
+A line can also be marked a **cash withdrawal**, which sends it to Cash in hand
+instead of logging it as spending — an ATM is not an expense.
+
+- `inbox` — one row per line ever seen, with what it became, so **Undo** removes
+  the expense, the tab entry or the cash movement it created and puts the line
+  back on the pile.
+- `merchantRules` — what you chose last time, per merchant key.
+
+Parsing is deliberately defensive: delimiter, header and columns are all
+guessed, `1.234,56` and `1,234.56` both read correctly, dates are checked
+against the calendar, incoming money is left alone, and anything that doesn't
+parse is counted and dropped rather than becoming a wrong expense.
+
 ## The running balance
 
 Months are not islands. Whatever is left at the end of one — or overdrawn —

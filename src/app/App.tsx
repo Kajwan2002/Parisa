@@ -12,6 +12,7 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { ExpenseEditorProvider, useExpenseEditor } from '@/features/expenses/ExpenseEditorProvider'
 import { CategoryMonthPage } from '@/features/history/CategoryMonthPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
+import { InboxPage } from '@/features/inbox/InboxPage'
 import { IncomePage } from '@/features/income/IncomePage'
 import { InsightsPage } from '@/features/insights/InsightsPage'
 import { CardPage } from '@/features/plans/CardPage'
@@ -76,6 +77,7 @@ function Shell() {
         <Route path="/recurring" element={<RecurringPage />} />
         <Route path="/savings" element={<SavingsPage />} />
         <Route path="/cash" element={<CashPage />} />
+        <Route path="/inbox" element={<InboxPage />} />
         <Route path="/plans" element={<PlansPage />} />
         <Route path="/plans/card/:cardName" element={<CardPage />} />
         <Route path="/plans/:planId" element={<PlanDetailPage />} />

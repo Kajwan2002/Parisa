@@ -4,6 +4,8 @@ import { updateSettings } from './repo'
 import type {
   CashEntry,
   Category,
+  InboxEntry,
+  MerchantRule,
   Expense,
   Income,
   Plan,
@@ -16,7 +18,7 @@ import type {
   TabTombstone,
 } from './types'
 
-const BACKUP_VERSION = 7
+const BACKUP_VERSION = 8
 
 export interface BackupFile {
   app: 'parisa'
@@ -30,6 +32,8 @@ export interface BackupFile {
     plans?: Plan[]
     savings?: SavingsEntry[]
     cash?: CashEntry[]
+    inbox?: InboxEntry[]
+    merchantRules?: MerchantRule[]
     planPayments?: PlanPayment[]
     tabEntries?: TabEntry[]
     tabSettlements?: TabSettlement[]
@@ -50,6 +54,8 @@ export async function buildBackup(): Promise<BackupFile> {
     plans,
     savings,
     cash,
+    inbox,
+    merchantRules,
     planPayments,
     tabEntries,
     tabSettlements,
@@ -63,6 +69,8 @@ export async function buildBackup(): Promise<BackupFile> {
     db.plans.toArray(),
     db.savings.toArray(),
     db.cash.toArray(),
+    db.inbox.toArray(),
+    db.merchantRules.toArray(),
     db.planPayments.toArray(),
     db.tabEntries.toArray(),
     db.tabSettlements.toArray(),
@@ -81,6 +89,8 @@ export async function buildBackup(): Promise<BackupFile> {
       plans,
       savings,
       cash,
+      inbox,
+      merchantRules,
       planPayments,
       tabEntries,
       tabSettlements,
@@ -158,6 +168,8 @@ export async function importBackup(text: string): Promise<ImportResult> {
     plans,
     savings,
     cash,
+    inbox,
+    merchantRules,
     planPayments,
     tabEntries,
     tabSettlements,
@@ -175,6 +187,8 @@ export async function importBackup(text: string): Promise<ImportResult> {
       db.plans,
       db.savings,
       db.cash,
+      db.inbox,
+      db.merchantRules,
       db.planPayments,
       db.tabEntries,
       db.tabSettlements,
@@ -190,6 +204,8 @@ export async function importBackup(text: string): Promise<ImportResult> {
         db.plans.clear(),
         db.savings.clear(),
         db.cash.clear(),
+        db.inbox.clear(),
+        db.merchantRules.clear(),
         db.planPayments.clear(),
         db.tabEntries.clear(),
         db.tabSettlements.clear(),
@@ -203,6 +219,8 @@ export async function importBackup(text: string): Promise<ImportResult> {
       if (plans?.length) await db.plans.bulkAdd(plans)
       if (savings?.length) await db.savings.bulkAdd(savings)
       if (cash?.length) await db.cash.bulkAdd(cash)
+      if (inbox?.length) await db.inbox.bulkAdd(inbox)
+      if (merchantRules?.length) await db.merchantRules.bulkAdd(merchantRules)
       if (planPayments?.length) await db.planPayments.bulkAdd(planPayments)
       if (tabEntries?.length) await db.tabEntries.bulkAdd(tabEntries)
       if (tabSettlements?.length) await db.tabSettlements.bulkAdd(tabSettlements)
@@ -230,6 +248,8 @@ export async function wipeAll(): Promise<void> {
       db.plans,
       db.savings,
       db.cash,
+      db.inbox,
+      db.merchantRules,
       db.planPayments,
       db.tabEntries,
       db.tabSettlements,
@@ -246,6 +266,8 @@ export async function wipeAll(): Promise<void> {
         db.plans.clear(),
         db.savings.clear(),
         db.cash.clear(),
+        db.inbox.clear(),
+        db.merchantRules.clear(),
         db.planPayments.clear(),
         db.tabEntries.clear(),
         db.tabSettlements.clear(),
