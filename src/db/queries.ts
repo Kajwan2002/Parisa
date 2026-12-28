@@ -84,6 +84,15 @@ export function tabSettlementSigned(s: TabSettlement): number {
   return s.by === 'you' ? s.amount : -s.amount
 }
 
+/**
+ * Did this actually move money? Debt written off clears the tab exactly like a
+ * repayment, but nobody handed anything over — so it must stay out of the cash
+ * view and the running balance, or forgiving a debt would look like being paid.
+ */
+export function settlementMovesMoney(s: TabSettlement): boolean {
+  return s.kind !== 'forgive'
+}
+
 export interface TabEntryView extends TabEntry {
   clearedAmount: number
   outstanding: number // the debt this entry still represents
@@ -243,8 +252,9 @@ export function useMonthCash(monthKey: MonthKey): CashRow[] | undefined {
           yourShare: t.yourShare,
           tabEntryId: t.id,
         })),
-      // money handed over or received to square the tab
-      ...settlements.map((x) => ({
+      // money handed over or received to square the tab (writing a debt off
+      // moves none, so it belongs nowhere in this list)
+      ...settlements.filter(settlementMovesMoney).map((x) => ({
         id: x.id,
         date: x.date,
         label: x.by === 'you' ? `Paid ${partner}` : `${partner} paid you`,
@@ -705,8 +715,8 @@ function cashOut(expenses: Expense[], tab: TabEntry[], settled: TabSettlement[])
     sum(expenses.map((e) => e.amount)) +
     sum(tab.filter((t) => t.paidBy === 'you').map((t) => t.partnerShare)) -
     sum(tab.filter((t) => t.paidBy === 'partner').map((t) => t.yourShare)) +
-    sum(settled.filter((s) => s.by === 'you').map((s) => s.amount)) -
-    sum(settled.filter((s) => s.by === 'partner').map((s) => s.amount))
+    sum(settled.filter((s) => settlementMovesMoney(s) && s.by === 'you').map((s) => s.amount)) -
+    sum(settled.filter((s) => settlementMovesMoney(s) && s.by === 'partner').map((s) => s.amount))
   )
 }
 
@@ -757,8 +767,9 @@ async function computeDashboard(monthKey: MonthKey): Promise<DashboardSummary> {
   const tabEntries = inMonth(allTab, (t) => t.date, monthKey)
   const settlements = inMonth(allSettled, (s) => s.date, monthKey)
 
-  const settledOut = sum(settlements.filter((s) => s.by === 'you').map((s) => s.amount))
-  const settledIn = sum(settlements.filter((s) => s.by === 'partner').map((s) => s.amount))
+  const moved = settlements.filter(settlementMovesMoney)
+  const settledOut = sum(moved.filter((s) => s.by === 'you').map((s) => s.amount))
+  const settledIn = sum(moved.filter((s) => s.by === 'partner').map((s) => s.amount))
   // money put aside has left the current account just as surely as money spent,
   // so it belongs in the cash view; interest and hand corrections do not, and
   // savingsMovedIn leaves them out

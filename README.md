@@ -243,6 +243,30 @@ paid, so the ring shows today's debt with the rest underneath in lower contrast
 paying those installments, which is the normal case for your own plans; one they
 pay instead flips that installment when it's recorded.
 
+## Clearing the tab
+
+Two ways, and the difference matters:
+
+- **Money moved** — a repayment. It clears the tab *and* shows up in the cash
+  view and the running balance, because money really changed hands.
+- **Write it off** — a gift. The debt goes, but nobody paid anything, so it must
+  reach neither the cash view nor the balance. Forgiving €20 should not look
+  like being handed €20.
+
+Both are `tabSettlements` rows separated by `kind` (`'payment' | 'forgive'`,
+missing meaning payment on rows written before this existed). `tabEntrySigned`
+and `tabSettlementSigned` treat them identically — a cleared debt is a cleared
+debt — while `settlementMovesMoney` gates the two places where cash is counted:
+`cashOut` (the balance, and therefore the carry between months) and the month's
+cash rows.
+
+Forgiving syncs, because both phones have to agree the debt is gone: the wire
+record carries `forgiven: true`, and the direction maps through `Side` like
+everything else, so writing off €20 of hers shows on her phone as being let off
+€20 of his. A phone running an older build reads the record as an ordinary
+repayment — the tab still comes out the same, which is the degradation worth
+having.
+
 ## Shared-tab sync (optional)
 
 The two apps can keep **only the shared tab** in step — who owes whom, and the

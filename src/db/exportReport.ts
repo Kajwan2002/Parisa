@@ -243,10 +243,16 @@ export async function buildReport(options: ExportOptions): Promise<BuiltReport> 
     const settled = settlements.filter((s) => inRange(s.date, fromMonth, toMonth))
     sections.push({
       title: 'Settlements',
-      head: ['Date', 'Who paid', 'Amount', 'Note'],
+      head: ['Date', 'Whose debt', 'Amount', 'How', 'Note'],
       rows: settled
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map((s) => [s.date, s.by === 'you' ? 'you' : partner, amount(s.amount), s.note]),
+        .map((s) => [
+          s.date,
+          s.by === 'you' ? 'you' : partner,
+          amount(s.amount),
+          s.kind === 'forgive' ? 'written off' : 'paid',
+          s.note,
+        ]),
     })
   }
 

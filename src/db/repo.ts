@@ -9,6 +9,7 @@ import {
   type Expense,
   type Income,
   type Settings,
+  type SettlementKind,
   type TabParty,
 } from './types'
 
@@ -272,6 +273,8 @@ export async function deleteSharedExpense(tabId: string, at = Date.now()): Promi
 export interface SettlementInput {
   amount: number
   by: TabParty
+  /** money handed over, or debt written off; defaults to a real payment */
+  kind?: SettlementKind
   date: string
   note: string
 }
@@ -283,6 +286,7 @@ export async function addSettlement(input: SettlementInput): Promise<string> {
     id,
     amount: Math.max(0, Math.round(input.amount)),
     by: input.by,
+    kind: input.kind ?? 'payment',
     date: input.date,
     note: input.note.trim(),
     authorSide: MY_SIDE,
@@ -417,6 +421,7 @@ export async function applyRemoteSettlement(
       id,
       amount: fields.amount,
       by: fields.by,
+      kind: fields.kind,
       date: fields.date,
       note: fields.note,
       authorSide: fields.authorSide,

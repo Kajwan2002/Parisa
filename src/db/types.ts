@@ -71,11 +71,22 @@ export interface TabEntry {
   updatedAt: number
 }
 
-/** A repayment between the two of you. Reduces the net tab; picks no entries. */
+/**
+ * Something that reduces the net tab without touching any particular entry.
+ *
+ *   'payment' — money actually handed over, so it moves a balance too
+ *   'forgive' — written off as a gift: the debt goes, but no money moved, so
+ *               it must never reach the cash view or the running balance
+ *
+ * Missing on rows written before forgiving existed, which means 'payment'.
+ */
+export type SettlementKind = 'payment' | 'forgive'
+
 export interface TabSettlement {
   id: string
   amount: number // cents
-  by: TabParty // who handed over the money
+  by: TabParty // whose debt it clears: who paid, or whose debt was forgiven
+  kind?: SettlementKind
   date: DateStr
   note: string
   authorSide?: Side

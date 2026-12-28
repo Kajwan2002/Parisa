@@ -191,17 +191,27 @@ export function TabPage() {
                 onClick={() => setDeleteSettle(r.settle.id)}
                 className="flex items-center gap-3 rounded-3xl bg-surface px-4 py-3 text-left shadow-card active:opacity-80"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-mint/30 text-lg">
-                  🤝
+                <span
+                  className={cn(
+                    'grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-lg',
+                    r.settle.kind === 'forgive' ? 'bg-butter/50' : 'bg-mint/30',
+                  )}
+                >
+                  {r.settle.kind === 'forgive' ? '💛' : '🤝'}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-ink">
-                    {r.settle.by === 'partner'
-                      ? `${partner} paid you`
-                      : `You paid ${partner}`}
+                    {r.settle.kind === 'forgive'
+                      ? r.settle.by === 'partner'
+                        ? `You let ${partner} off`
+                        : `${partner} let you off`
+                      : r.settle.by === 'partner'
+                        ? `${partner} paid you`
+                        : `You paid ${partner}`}
                   </p>
                   <p className="truncate text-xs font-semibold text-ink-faint">
                     {shortDate(r.settle.date)}
+                    {r.settle.kind === 'forgive' ? ' · written off' : ''}
                     {r.settle.note ? ` · ${r.settle.note}` : ''}
                   </p>
                 </div>
@@ -226,8 +236,8 @@ export function TabPage() {
 
       <ConfirmDialog
         open={deleteSettle !== null}
-        title="Delete this settlement?"
-        message="The tab balance will go back up by this amount."
+        title="Delete this entry?"
+        message="The tab goes back up by this amount, whether it was paid or written off."
         confirmLabel="Delete"
         danger
         onConfirm={async () => {

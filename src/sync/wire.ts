@@ -1,5 +1,12 @@
 import type { DateStr } from '@/lib/dates'
-import type { Category, Side, TabEntry, TabParty, TabSettlement } from '@/db/types'
+import type {
+  Category,
+  SettlementKind,
+  Side,
+  TabEntry,
+  TabParty,
+  TabSettlement,
+} from '@/db/types'
 import { other } from './side'
 
 // ------------------------------------------------------------------------- //
@@ -33,8 +40,10 @@ export interface WireSettlement {
   kind: 'settle'
   id: string
   amount: number
-  /** who handed over the money */
+  /** whose debt it clears: who paid, or whose debt was written off */
   from: Side
+  /** written off rather than paid — both phones must agree the debt is gone */
+  forgiven?: boolean
   note: string
   date: DateStr
   author: Side
@@ -85,6 +94,7 @@ export function settlementToWire(s: TabSettlement, me: Side): WireSettlement {
     id: s.id,
     amount: s.amount,
     from: s.by === 'you' ? me : other(me),
+    ...(s.kind === 'forgive' ? { forgiven: true } : {}),
     note: s.note,
     date: s.date,
     author: s.authorSide ?? me,
@@ -146,6 +156,7 @@ export function wireToEntry(w: WireEntry, me: Side): LocalEntryFields {
 export interface LocalSettlementFields {
   amount: number
   by: TabParty
+  kind: SettlementKind
   note: string
   date: DateStr
   authorSide: Side
@@ -157,6 +168,7 @@ export function wireToSettlement(w: WireSettlement, me: Side): LocalSettlementFi
   return {
     amount: w.amount,
     by: w.from === me ? 'you' : 'partner',
+    kind: w.forgiven ? 'forgive' : 'payment',
     note: w.note,
     date: w.date,
     authorSide: w.author,
@@ -237,6 +249,7 @@ function parseRecord(raw: unknown): WireRecord | null {
       id,
       amount: cents(r.amount),
       from,
+      ...(r.forgiven === true ? { forgiven: true as const } : {}),
       note,
       date: date ?? '1970-01-01',
       author,
