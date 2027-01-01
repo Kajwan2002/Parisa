@@ -97,7 +97,8 @@ const githubGists: GistApi = {
       if (!f) continue
       if (f.truncated && f.raw_url) {
         const raw = await request(f.raw_url, {})
-        files[name] = raw.ok ? await raw.text() : ''
+        if (!raw.ok) throw fail(raw)
+        files[name] = await raw.text()
       } else {
         files[name] = f.content ?? ''
       }

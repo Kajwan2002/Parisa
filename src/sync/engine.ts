@@ -200,7 +200,6 @@ async function runSync(): Promise<SyncResult> {
     // ---- pull
     const read = await gists.read(state.token, state.gistId, state.etag)
     if (read.status === 'ok') {
-      patch.etag = read.etag
       const theirs = read.files[sliceFile(OTHER_SIDE)]
       if (theirs) {
         const slice = parseSlice(await unseal<unknown>(state.key, theirs))
@@ -211,6 +210,9 @@ async function runSync(): Promise<SyncResult> {
           applied = await applyRemote(slice.records, settings.tabAutoLogShare)
         }
       }
+      // only now is this version really read: remembering it any earlier would
+      // turn one failed read into a 304 forever after, and the rows would be skipped
+      patch.etag = read.etag
       patch.lastPulledAt = Date.now()
     }
 
