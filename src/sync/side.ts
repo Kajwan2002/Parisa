@@ -26,7 +26,7 @@ export const SIDE_APP: Record<Side, string> = {
   him: 'The Treasury',
 }
 
-/** Each side owns exactly one file in the gist and never writes the other's. */
+/** Each side owns exactly one document in the box and never writes the other's. */
 export function sliceFile(s: Side): string {
   return `tab-${s}.json`
 }

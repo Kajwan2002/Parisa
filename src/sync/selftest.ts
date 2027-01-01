@@ -1,6 +1,6 @@
-// Dev-only harness for exercising tab sync without touching GitHub.
+// Dev-only harness for exercising tab sync without touching the internet.
 //
-// It swaps in an in-memory gist, lets both dev servers be paired with the same
+// It swaps in an in-memory box, lets both dev servers be paired with the same
 // fixed key, and exposes the encrypted slice so one build's file can be handed to
 // the other by hand. That makes the thing that actually matters testable: a row
 // written by "her" must read as its mirror image on "him".
@@ -19,7 +19,7 @@ import {
 } from '@/db/repo'
 import { currentMonthKey } from '@/lib/dates'
 import { seal, toB64url, unseal } from './crypto'
-import { setGistApi, type GistApi, type GistFiles } from './gist'
+import { setMailboxApi, type BoxFiles, type MailboxApi } from './mailbox'
 import { decodePairing, encodePairing } from './pairing'
 import { MY_SIDE, OTHER_SIDE, sliceFile } from './side'
 import { syncNow } from './engine'
@@ -35,19 +35,15 @@ import type { TabEntry } from '@/db/types'
 
 /** Same key on both dev servers so slices can be moved between them by hand. */
 const TEST_KEY = toB64url(new Uint8Array(32).fill(7))
-const TEST_GIST = 'test-gist'
+const TEST_BOX = 'test-box'
 
-const store: GistFiles = {}
+const store: BoxFiles = {}
 
-const fake: GistApi = {
-  async create(_t, files) {
-    Object.assign(store, files)
-    return TEST_GIST
-  },
+const fake: MailboxApi = {
   async read() {
-    return { status: 'ok', files: { ...store }, etag: null }
+    return { status: 'ok', files: { ...store }, version: null }
   },
-  async writeFile(_t, _g, name, content) {
+  async writeFile(_box, name, content) {
     store[name] = content
   },
 }
@@ -91,17 +87,17 @@ async function pureChecks(): Promise<Check[]> {
   out.push(check('wrong key is rejected', tamperCaught))
 
   // pairing
-  const code = encodePairing({ gistId: 'g', token: 't', key: TEST_KEY, side: OTHER_SIDE })
+  const code = encodePairing({ key: TEST_KEY, side: OTHER_SIDE })
   const decoded = decodePairing(code)
   out.push(
     check(
       'pairing code round-trips',
-      decoded.gistId === 'g' && decoded.token === 't' && decoded.side === OTHER_SIDE,
+      decoded.key === TEST_KEY && decoded.side === OTHER_SIDE,
     ),
   )
   let sameSideCaught = false
   try {
-    decodePairing(encodePairing({ gistId: 'g', token: 't', key: TEST_KEY, side: MY_SIDE }))
+    decodePairing(encodePairing({ key: TEST_KEY, side: MY_SIDE }))
   } catch {
     sameSideCaught = true
   }
@@ -205,15 +201,14 @@ async function pureChecks(): Promise<Check[]> {
 
 /* --------------------------- live engine helpers -------------------------- */
 
-/** Pair this build against the in-memory gist (no GitHub, no token). */
+/** Pair this build against the in-memory box (no internet). */
 async function pairFake(): Promise<void> {
-  setGistApi(fake)
+  setMailboxApi(fake)
   await db.syncState.put({
     id: 'sync',
-    gistId: TEST_GIST,
-    token: 'test',
+    boxId: TEST_BOX,
     key: TEST_KEY,
-    etag: null,
+    version: null,
     pushedHash: null,
     lastPulledAt: null,
     lastPushedAt: null,
@@ -329,7 +324,7 @@ export function installSelfTest(): void {
     reset: async () => {
       await db.syncState.delete('sync')
       await db.tabTombstones.clear()
-      setGistApi(null)
+      setMailboxApi(null)
       for (const k of Object.keys(store)) delete store[k]
     },
     repo: {

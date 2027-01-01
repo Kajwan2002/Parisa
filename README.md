@@ -274,13 +274,17 @@ settlements. Expenses, categories, income and budgets never leave the phone.
 
 How it works:
 
-- One **secret gist** holds two files, `tab-her.json` and `tab-him.json`. Each
-  phone writes only its own file, so there is nothing to conflict over.
+- One box in **Firebase** (Firestore) holds two documents, `tab-her.json` and
+  `tab-him.json`. Each phone writes only its own, so there is nothing to conflict over.
 - Contents are **AES-GCM encrypted** on the phone with a key that exists only
-  inside the pairing code, so GitHub stores blobs it can't read.
+  inside the pairing code, so Google stores blobs it can't read.
 - Rows merge **last-write-wins** on `updatedAt`; deletes leave a tombstone so the
   other phone can't resurrect them.
-- Polling uses `If-None-Match`, and a 304 costs no rate limit.
+- There is no account or key to make. Each device signs in anonymously by itself.
+- The box lives in the journal app's Firebase project, under
+  `journals/c<32 hex>/tab`, which that project's rules open to any signed-in
+  device that knows the id. The id is a one-way hash of the key. Changing those
+  rules, or deleting that project, stops this sync.
 
 The direction problem, and why it can't bite: locally a row says `paidBy: 'you'`,
 which is meaningless to the other phone. On the wire everything is absolute
@@ -288,17 +292,15 @@ which is meaningless to the other phone. On the wire everything is absolute
 build — Blossom is `her`, Midnight is `him`. Pairing refuses two devices that
 claim the same side, and each row records who added it.
 
-Setting it up (once): make a GitHub **classic** token with only the `gist` scope
-and no expiry → in one app, Shared tab → Set up sync → paste it → send the
-pairing code to the other phone → paste it there. Delete the message afterwards;
-the code carries the token.
+Setting it up (once): in one app, Shared tab → Set up sync → send the pairing
+code to the other phone → paste it there. Anyone with the code can open the tab.
 
 When a shared expense arrives from the other phone, your own share is also
 logged as an expense here (toggle: *Log my share*). That is what keeps the
 dashboard's cash view honest — see `computeDashboard` in `src/db/queries.ts`.
 
 In dev, `window.__tabSync` (`src/sync/selftest.ts`) exercises all of this against
-an in-memory gist, with no GitHub and no token.
+an in-memory box, without the internet.
 
 ## Deploy (GitHub Pages)
 
@@ -321,7 +323,7 @@ Everything lives in one IndexedDB database via Dexie:
 - `plans` / `planPayments` — installment plans and what has been paid off
 - `tabEntries` / `tabSettlements` — the shared "running tab"
 - `tabTombstones` — tab rows deleted here, so sync can't bring them back
-- `syncState` — the tab-sync pairing (never included in a backup: it holds a token)
+- `syncState` — the tab-sync pairing (never included in a backup: it holds the key)
 - `settings` — currency, overall budget, accent, partner name, starting
   balance + its anchor month, last backup time
 
@@ -347,7 +349,7 @@ src/
     tab/          shared "running tab" + settle-up
     settings/     backup, currency, accent, partner name, reset
   lib/            money, dates, colour helpers
-  sync/           shared-tab sync: wire format, crypto, gist transport, engine
+  sync/           shared-tab sync: wire format, crypto, Firebase transport, engine
   theme/          Blossom / Midnight palettes + copy voice
 ```
 

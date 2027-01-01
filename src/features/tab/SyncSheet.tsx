@@ -12,10 +12,7 @@ import { decodePairing } from '@/sync/pairing'
 import { MY_SIDE, OTHER_SIDE, SIDE_APP } from '@/sync/side'
 import { cheer } from '@/theme/apply'
 
-const TOKEN_URL =
-  'https://github.com/settings/tokens/new?scopes=gist&description=Shared%20tab%20sync'
-
-type Mode = 'menu' | 'setup' | 'code' | 'join'
+type Mode = 'menu' | 'code' | 'join'
 
 export function SyncSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toast = useToast()
@@ -24,7 +21,6 @@ export function SyncSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const paired = !!state
 
   const [mode, setMode] = useState<Mode>('menu')
-  const [token, setToken] = useState('')
   const [code, setCode] = useState('')
   const [joinCode, setJoinCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -34,7 +30,6 @@ export function SyncSheet({ open, onClose }: { open: boolean; onClose: () => voi
   useEffect(() => {
     if (!open) {
       setMode('menu')
-      setToken('')
       setCode('')
       setJoinCode('')
       setError(null)
@@ -57,8 +52,7 @@ export function SyncSheet({ open, onClose }: { open: boolean; onClose: () => voi
     setError(null)
     setBusy(true)
     try {
-      setCode(await startSync(token))
-      setToken('')
+      setCode(await startSync())
       setMode('code')
     } catch (e) {
       setError((e as Error).message)
@@ -127,59 +121,22 @@ export function SyncSheet({ open, onClose }: { open: boolean; onClose: () => voi
           />
         ) : mode === 'menu' ? (
           <div className="flex flex-col gap-2">
-            <Button full onClick={() => setMode('setup')}>
-              Set up sync on this phone
+            <Button full disabled={busy} onClick={doSetup}>
+              {busy ? 'Creating…' : 'Set up sync on this phone'}
             </Button>
-            <Button variant="soft" full onClick={() => setMode('join')}>
+            <Button variant="soft" full disabled={busy} onClick={() => setMode('join')}>
               I have a pairing code
             </Button>
             <p className="px-1 pt-1 text-xs font-semibold text-ink-faint">
               Set it up on one phone, then join from the other.
             </p>
           </div>
-        ) : mode === 'setup' ? (
-          <div className="flex flex-col gap-3">
-            <ol className="flex flex-col gap-2 text-sm text-ink-soft">
-              <li>
-                <span className="font-bold text-ink">1.</span> Make a GitHub token with{' '}
-                <strong>only</strong> the “gist” box ticked, and no expiry —{' '}
-                <a
-                  href={TOKEN_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-bold text-rose-deep underline"
-                >
-                  open that page
-                </a>
-                .
-              </li>
-              <li>
-                <span className="font-bold text-ink">2.</span> Paste it here. It’s stored on this
-                phone and only ever sent to GitHub.
-              </li>
-            </ol>
-            <input
-              type="password"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="ghp_…"
-              autoComplete="off"
-              spellCheck={false}
-              className="w-full rounded-2xl bg-surface px-4 py-3 font-mono text-sm font-semibold text-ink shadow-card outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-rose-soft"
-            />
-            <Button full disabled={busy || !token.trim()} onClick={doSetup}>
-              {busy ? 'Creating…' : 'Create the shared tab'}
-            </Button>
-            <Button variant="ghost" full onClick={() => setMode('menu')}>
-              Back
-            </Button>
-          </div>
         ) : mode === 'code' ? (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-ink-soft">
               Send this to {partner}, and have them paste it into{' '}
-              <strong>{SIDE_APP[OTHER_SIDE]}</strong> → Shared tab → Sync. Delete the message
-              afterwards — the code carries the token.
+              <strong>{SIDE_APP[OTHER_SIDE]}</strong> → Shared tab → Sync. Keep it between
+              the two of you: anyone with this code can open the shared tab.
             </p>
             <CodeBox code={code} />
             <Button full onClick={() => share(code, 'Pairing code')}>
@@ -198,7 +155,7 @@ export function SyncSheet({ open, onClose }: { open: boolean; onClose: () => voi
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value)}
               rows={4}
-              placeholder="PARISATAB1.…"
+              placeholder="PARISATAB2.…"
               autoComplete="off"
               spellCheck={false}
               className="w-full resize-none rounded-2xl bg-surface px-4 py-3 font-mono text-xs font-semibold break-all text-ink shadow-card outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-rose-soft"

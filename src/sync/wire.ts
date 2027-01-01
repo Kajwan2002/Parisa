@@ -54,7 +54,7 @@ export interface WireSettlement {
 
 export type WireRecord = WireEntry | WireSettlement
 
-/** One side's file in the gist (encrypted before it is written). */
+/** One side's document in the box (encrypted before it is written). */
 export interface Slice {
   v: number
   side: Side

@@ -109,14 +109,12 @@ export interface TabTombstone {
 /** Shared-tab sync pairing + cursor. Single row; absent means "not paired". */
 export interface SyncState {
   id: 'sync'
-  /** the secret gist holding both sides' encrypted ledger files */
-  gistId: string
-  /** GitHub PAT, `gist` scope only — never leaves the device except to GitHub */
-  token: string
+  /** the Firestore box holding both sides' encrypted ledger files */
+  boxId: string
   /** base64url AES-GCM key; the server only ever sees ciphertext */
   key: string
-  /** ETag of the last read, so polling costs no rate limit (304s are free) */
-  etag: string | null
+  /** what the box looked like when last read, to skip unchanged reads */
+  version: string | null
   /** hash of the slice we last uploaded, to skip no-op pushes */
   pushedHash: string | null
   lastPulledAt: number | null

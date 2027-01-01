@@ -8,8 +8,8 @@ import {
 } from '@/db/repo'
 import type { SyncState } from '@/db/types'
 import { digest, randomKey, seal, unseal } from './crypto'
-import { gists, SyncError } from './gist'
-import { encodePairing, type Pairing } from './pairing'
+import { mailbox, SyncError } from './mailbox'
+import { boxIdFor, encodePairing, type Pairing } from './pairing'
 import { MY_SIDE, OTHER_SIDE, sliceFile, type Side } from './side'
 import {
   SLICE_VERSION,
@@ -23,7 +23,6 @@ import {
   type WireRecord,
 } from './wire'
 
-const GIST_DESCRIPTION = 'Shared tab (encrypted) — created by Parisa'
 /** How long a delete is remembered. Far longer than either phone stays offline. */
 const TOMBSTONE_TTL = 1000 * 60 * 60 * 24 * 180
 
@@ -52,8 +51,6 @@ export function statusOf(state: SyncState | undefined, syncing: boolean): SyncSt
 
 export function pairingCodeFor(state: SyncState): string {
   return encodePairing({
-    gistId: state.gistId,
-    token: state.token,
     key: state.key,
     side: MY_SIDE,
   })
@@ -198,7 +195,7 @@ async function runSync(): Promise<SyncResult> {
 
   try {
     // ---- pull
-    const read = await gists.read(state.token, state.gistId, state.etag)
+    const read = await mailbox.read(state.boxId, state.version)
     if (read.status === 'ok') {
       const theirs = read.files[sliceFile(OTHER_SIDE)]
       if (theirs) {
@@ -211,8 +208,8 @@ async function runSync(): Promise<SyncResult> {
         }
       }
       // only now is this version really read: remembering it any earlier would
-      // turn one failed read into a 304 forever after, and the rows would be skipped
-      patch.etag = read.etag
+      // turn one failed read into "unchanged" forever after, and the rows would be skipped
+      patch.version = read.version
       patch.lastPulledAt = Date.now()
     }
 
@@ -220,16 +217,11 @@ async function runSync(): Promise<SyncResult> {
     const slice = await buildSlice()
     const hash = await sliceHash(slice)
     if (hash !== state.pushedHash) {
-      await gists.writeFile(
-        state.token,
-        state.gistId,
-        sliceFile(MY_SIDE),
-        await seal(state.key, slice),
-      )
+      await mailbox.writeFile(state.boxId, sliceFile(MY_SIDE), await seal(state.key, slice))
       patch.pushedHash = hash
       patch.lastPushedAt = Date.now()
-      // our own write changes the gist, so the cached ETag is stale
-      patch.etag = null
+      // our own write changes the box, so the version we read is stale
+      patch.version = null
       pushed = true
     }
 
@@ -248,27 +240,20 @@ async function runSync(): Promise<SyncResult> {
 /* ------------------------------- pairing --------------------------------- */
 
 /**
- * Create the shared gist and return the pairing code for the other phone.
- * The token never leaves the device except in requests to GitHub itself, and the
- * encryption key is generated here and exists only inside the code.
+ * Open a new shared box and return the pairing code for the other phone. The
+ * encryption key is generated here and travels only inside that code.
  */
-export async function startSync(token: string): Promise<string> {
-  const clean = token.trim()
-  if (!clean) throw new SyncError('auth', 'Paste your GitHub token first.')
+export async function startSync(): Promise<string> {
   const key = randomKey()
   const slice = await buildSlice()
-  const gistId = await gists.create(
-    clean,
-    { [sliceFile(MY_SIDE)]: await seal(key, slice) },
-    GIST_DESCRIPTION,
-  )
+  const boxId = await boxIdFor(key)
+  await mailbox.writeFile(boxId, sliceFile(MY_SIDE), await seal(key, slice))
   const now = Date.now()
   await db.syncState.put({
     id: 'sync',
-    gistId,
-    token: clean,
+    boxId,
     key,
-    etag: null,
+    version: null,
     pushedHash: await sliceHash(slice),
     lastPulledAt: null,
     lastPushedAt: now,
@@ -278,14 +263,13 @@ export async function startSync(token: string): Promise<string> {
   return pairingCodeFor((await db.syncState.get('sync'))!)
 }
 
-/** Join the gist the other phone created, then do a first full sync. */
+/** Join the box the other phone opened, then do a first full sync. */
 export async function joinSync(p: Pairing): Promise<SyncResult> {
   await db.syncState.put({
     id: 'sync',
-    gistId: p.gistId,
-    token: p.token,
+    boxId: await boxIdFor(p.key),
     key: p.key,
-    etag: null,
+    version: null,
     pushedHash: null,
     lastPulledAt: null,
     lastPushedAt: null,
@@ -294,7 +278,7 @@ export async function joinSync(p: Pairing): Promise<SyncResult> {
   })
   const r = await syncNow()
   if (!r.ok) {
-    // a bad code / revoked token shouldn't leave the app looking paired
+    // a bad code shouldn't leave the app looking paired
     await db.syncState.delete('sync')
   }
   return r

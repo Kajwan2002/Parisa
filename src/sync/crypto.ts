@@ -1,6 +1,6 @@
 // End-to-end encryption for the shared-tab files. The key is generated on the
-// phone that sets sync up and travels only inside the pairing code, so GitHub
-// stores ciphertext it has no way to read.
+// phone that sets sync up and travels only inside the pairing code, so the
+// mailbox stores ciphertext it has no way to read.
 
 const te = new TextEncoder()
 const td = new TextDecoder()
@@ -47,7 +47,7 @@ interface Envelope {
   ct: string
 }
 
-/** Encrypt a value into the JSON blob we store as a gist file. */
+/** Encrypt a value into the JSON blob we store in the box. */
 export async function seal(keyB64: string, payload: unknown): Promise<string> {
   const key = await importKey(keyB64)
   const iv = crypto.getRandomValues(new Uint8Array(12))

@@ -1,21 +1,24 @@
-import { fromB64url, toB64url } from './crypto'
+import { fromB64url } from './crypto'
 import { MY_SIDE, SIDE_APP, type Side } from './side'
 
-const PREFIX = 'PARISATAB1.'
+const PREFIX = 'PARISATAB2.'
 const te = new TextEncoder()
-const td = new TextDecoder()
 
+/** The code is only the key and who made it. Where the box is follows from the key. */
 export interface Pairing {
-  gistId: string
-  token: string
   key: string
   /** the side of the phone that generated this code */
   side: Side
 }
 
 export function encodePairing(p: Pairing): string {
-  const payload = { g: p.gistId, t: p.token, k: p.key, s: p.side }
-  return PREFIX + toB64url(te.encode(JSON.stringify(payload)))
+  return `${PREFIX}${p.side}.${p.key}`
+}
+
+/** The box's id: a one-way hash, so knowing where the box is doesn't help to read it. */
+export async function boxIdFor(key: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(`shared-tab-box:${key}`)))
+  return 'c' + [...h.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /**
@@ -25,28 +28,27 @@ export function encodePairing(p: Pairing): string {
 export function decodePairing(raw: string): Pairing {
   const code = raw.trim().replace(/\s+/g, '')
   if (!code) throw new Error('Paste the pairing code first.')
+  if (code.startsWith('PARISATAB1.')) {
+    throw new Error('That’s a code from an older version. Make a new one on the other phone.')
+  }
   if (!code.startsWith(PREFIX)) throw new Error('That doesn’t look like a pairing code.')
 
-  let p: Pairing
+  const [side, key, ...rest] = code.slice(PREFIX.length).split('.')
+  let whole = false
   try {
-    const json = JSON.parse(td.decode(fromB64url(code.slice(PREFIX.length)))) as Record<
-      string,
-      unknown
-    >
-    const side = json.s === 'her' || json.s === 'him' ? json.s : null
-    if (!side || typeof json.g !== 'string' || typeof json.t !== 'string' || typeof json.k !== 'string') {
-      throw new Error('incomplete')
-    }
-    p = { gistId: json.g, token: json.t, key: json.k, side }
+    whole = fromB64url(key ?? '').length === 32
   } catch {
+    // not even base64
+  }
+  if ((side !== 'her' && side !== 'him') || !whole || rest.length > 0) {
     throw new Error('That pairing code is damaged — copy it again.')
   }
 
-  if (p.side === MY_SIDE) {
+  if (side === MY_SIDE) {
     throw new Error(
-      `This code was made by ${SIDE_APP[p.side]}, and this is also ${SIDE_APP[MY_SIDE]}. ` +
+      `This code was made by ${SIDE_APP[side]}, and this is also ${SIDE_APP[MY_SIDE]}. ` +
         'Set sync up on one phone and join from the other.',
     )
   }
-  return p
+  return { key, side }
 }

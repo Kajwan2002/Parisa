@@ -42,7 +42,7 @@ export interface BackupFile {
   }
 }
 
-// Note: `syncState` is deliberately NOT in the backup — it holds a GitHub token,
+// Note: `syncState` is deliberately NOT in the backup — it holds the key,
 // which has no business sitting in a JSON file in iCloud Drive. Re-pair instead.
 
 export async function buildBackup(): Promise<BackupFile> {
